@@ -1,0 +1,888 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="config.js"></script><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+<title>SkyHire Jobs</title>
+<meta name="claude:search" content="A job board in the style of a modern careers site with a swipeable video banner at the top and a picture on every job: navy top bar, search by title, category and location, filter chips, featured job cards marked Free to apply or Premium, and a Post a job card. Premium jobs unlock after a checkout step. Tabs for companies, career advice, employers and contact with Gmail, Facebook and WhatsApp links. A faint plane drifts across the sky background. Works on desktop and phone.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: full-width navy bar, intro + search card + chips, two columns (featured jobs 2x2 | post-a-job card), footer band. Phones collapse to one column with a menu button. */
+:root{
+  --bg:#f6f9fd; --sky:#e3efff; --nav:#0b2447; --nav-ink:#ffffff; --nav-accent:#5fd3de;
+  --ink:#0b1f3a; --muted:#5b6c84; --card:#ffffff; --line:#e1e7ef;
+  --teal:#0f7a86; --teal-ink:#ffffff; --teal-soft:#e0f3f4; --pay:#0f7a86;
+  --free:#1c7a46; --free-bg:#dff4e6; --prem:#1f4fa8; --prem-bg:#e2ebff; --warn:#8f4f00; --warn-bg:#ffedcf; --bad:#b3261e;
+  --avatar:#0b2447; --avatar-ink:#ffffff; --shadow:0 6px 22px rgba(11,36,71,.08);
+  --cloud:rgba(255,255,255,.95); --plane:#bcd0ea; --plane2:#9db6d9;
+  --f:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0a1226; --sky:#10204a; --nav:#060c1c; --ink:#e8eefc; --muted:#9fb0cf; --card:#101a35; --line:#223056;
+    --teal:#35b8c4; --teal-ink:#04161a; --teal-soft:#12303a; --pay:#4fd0dc;
+    --free:#6fdc9d; --free-bg:rgba(111,220,157,.14); --prem:#9fc0ff; --prem-bg:rgba(159,192,255,.14); --warn:#ffc66e; --warn-bg:rgba(255,198,110,.14); --bad:#ff8a80;
+    --avatar:#27447f; --shadow:0 6px 22px rgba(0,0,0,.35); --cloud:rgba(120,140,210,.2); --plane:#5a6fa0; --plane2:#42557f; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0a1226; --sky:#10204a; --nav:#060c1c; --ink:#e8eefc; --muted:#9fb0cf; --card:#101a35; --line:#223056;
+  --teal:#35b8c4; --teal-ink:#04161a; --teal-soft:#12303a; --pay:#4fd0dc;
+  --free:#6fdc9d; --free-bg:rgba(111,220,157,.14); --prem:#9fc0ff; --prem-bg:rgba(159,192,255,.14); --warn:#ffc66e; --warn-bg:rgba(255,198,110,.14); --bad:#ff8a80;
+  --avatar:#27447f; --shadow:0 6px 22px rgba(0,0,0,.35); --cloud:rgba(120,140,210,.2); --plane:#5a6fa0; --plane2:#42557f; color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f);font-size:15px;line-height:1.45}
+h1,h2,h3,p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--teal)}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.in{width:100%;max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* Sky */
+.sky{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:linear-gradient(180deg,var(--sky) 0%,var(--bg) 70%)}
+.cloud{position:absolute;left:0;width:300px;height:100px;filter:blur(3px);
+  background:radial-gradient(circle at 28% 62%,var(--cloud) 0 27%,transparent 28%),radial-gradient(circle at 50% 42%,var(--cloud) 0 36%,transparent 37%),radial-gradient(circle at 74% 60%,var(--cloud) 0 29%,transparent 30%);
+  animation:drift linear infinite}
+.c1{top:20%;animation-duration:120s;animation-delay:-40s}
+.c2{top:48%;width:420px;height:140px;opacity:.7;animation-duration:170s;animation-delay:-100s}
+.c3{top:74%;animation-duration:140s;animation-delay:-15s;opacity:.7}
+@keyframes drift{from{transform:translateX(-460px)}to{transform:translateX(calc(100vw + 40px))}}
+.flight{position:absolute;left:0;display:flex;align-items:center;animation:fly linear infinite;will-change:transform}
+.f1{top:26%;animation-duration:38s}
+.f2{top:64%;animation-duration:64s;animation-delay:-26s;opacity:.7;scale:.65}
+.trail{width:240px;height:4px;border-radius:4px;margin-right:-6px;background:linear-gradient(90deg,transparent,var(--plane));filter:blur(1.5px);opacity:.8}
+.plane{width:110px;height:auto}
+@keyframes fly{0%{transform:translate(-420px,30px) rotate(-2deg)}50%{transform:translate(50vw,-6px)}100%{transform:translate(calc(100vw + 60px),-50px) rotate(-3deg)}}
+@media (prefers-reduced-motion: reduce){
+  .cloud,.flight{animation:none}
+  .f1{transform:translate(60vw,0)} .f2{transform:translate(18vw,0)}
+  .c1{transform:translateX(10vw)} .c2{transform:translateX(55vw)} .c3{transform:translateX(30vw)}
+}
+
+.app{position:relative;z-index:1;min-height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));display:flex;flex-direction:column}
+main{flex:1}
+
+/* Nav */
+.nav{position:relative;z-index:5;background:var(--nav);color:var(--nav-ink);padding-top:env(safe-area-inset-top,0px);margin-top:calc(-1 * env(safe-area-inset-top,0px))}
+.nav .in{height:60px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.logo{display:flex;align-items:center;gap:10px;border:0;background:none;color:inherit;padding:0;text-align:left}
+.logo svg{width:40px;height:28px;fill:var(--nav-ink)}
+.logo b{display:block;font-size:1.5rem;font-weight:800;line-height:1;letter-spacing:-.01em}
+.logo small{display:block;font-size:.68rem;opacity:.85;margin-top:2px}
+.links{display:flex;gap:30px}
+.links button{border:0;background:none;color:var(--nav-ink);font-weight:600;padding:8px 2px;border-bottom:2px solid transparent;opacity:.9}
+.links button:hover{opacity:1}
+.links button[aria-current="page"]{border-bottom-color:var(--nav-accent);opacity:1}
+.burger{display:none;width:42px;height:42px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:transparent;color:var(--nav-ink);place-items:center}
+.burger .ic{width:22px;height:22px}
+
+/* Intro + search */
+.intro{padding-block:16px 12px}
+.intro h1{font-size:clamp(1.5rem,2.6vw,1.9rem);font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.intro p{color:var(--muted);margin-top:4px}
+.sb{display:grid;grid-template-columns:1.5fr 1fr 1fr auto;align-items:stretch;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.sf{display:flex;align-items:center;gap:12px;padding:10px 18px;min-width:0}
+.sf+.sf{border-left:1px solid var(--line)}
+.sf .ic{width:22px;height:22px;color:var(--ink)}
+.sf div{display:flex;flex-direction:column;min-width:0;flex:1;position:relative}
+.sf label{font-size:.78rem;font-weight:700}
+.sf input,.sf select{width:100%;min-width:0;border:0;background:transparent;padding:2px 0;color:var(--ink);appearance:none;-webkit-appearance:none;outline-offset:6px}
+.sf select{padding-right:22px;cursor:pointer}
+.sf select option{color:#0b1f3a;background:#fff}
+.sf .chev{position:absolute;right:0;bottom:4px;width:16px;height:16px;pointer-events:none;color:var(--muted)}
+.sf input::placeholder{color:var(--muted)}
+.go{margin:8px;border:0;border-radius:10px;background:var(--teal);color:var(--teal-ink);font-weight:700;font-size:1rem;padding:0 30px;display:flex;align-items:center;gap:10px}
+.go:hover{filter:brightness(1.08)}
+.go .ic{width:20px;height:20px}
+
+/* Chips */
+.chips{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px;font-weight:600;font-size:.92rem;white-space:nowrap}
+.chip:hover{border-color:var(--teal)}
+.chip[aria-pressed="true"]{background:var(--teal-soft);border-color:var(--teal);color:var(--teal)}
+.lk{border:0;background:none;color:var(--ink);font-weight:600;padding:6px 4px}
+.lk:hover{color:var(--teal)}
+.lk.under{text-decoration:underline;text-underline-offset:3px}
+
+/* Columns */
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:22px;margin-top:18px;align-items:start}
+.fhead h2{font-size:1.3rem;font-weight:800}
+.fhead p{color:var(--muted);font-size:.9rem;margin-top:2px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}
+.card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);cursor:pointer;transition:transform .12s,border-color .12s}
+.card:hover{transform:translateY(-2px);border-color:var(--teal)}
+.avatar{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--avatar);color:var(--avatar-ink);font-weight:700;font-size:1.35rem}
+.info{min-width:0}
+.info h3{font-size:.98rem;font-weight:700;overflow-wrap:anywhere;line-height:1.25}
+.info .co{color:var(--muted);margin-top:2px}
+.info .loc{color:var(--muted);font-size:.86rem;margin-top:2px;overflow-wrap:anywhere}
+.side{display:flex;flex-direction:column;align-items:flex-end;gap:5px;text-align:right;max-width:128px}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:.78rem;font-weight:700;padding:4px 10px;border-radius:7px;white-space:nowrap}
+.badge .ic{width:12px;height:12px;stroke-width:2.4}
+.badge.free{color:var(--free);background:var(--free-bg)}
+.badge.prem{color:var(--prem);background:var(--prem-bg)}
+.sal{font-weight:700;color:var(--pay);font-size:.9rem;line-height:1.25}
+.when{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:.84rem}
+.when .ic{width:14px;height:14px}
+.ffoot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+.pg{display:flex;align-items:center;gap:8px}
+.pg button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:1.2rem;line-height:1}
+.pg button:disabled{opacity:.4;cursor:default}
+.pg span{font-weight:700;font-size:.9rem;min-width:44px;text-align:center}
+.empty{grid-column:1/-1;background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:28px;text-align:center;color:var(--muted)}
+.empty h3{color:var(--ink);margin-bottom:4px}
+
+.postcard{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:26px 22px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+.postcard .ring{width:62px;height:62px;border-radius:50%;background:var(--teal);color:var(--teal-ink);display:grid;place-items:center}
+.postcard .ring .ic{width:30px;height:30px}
+.postcard h3{font-size:1.4rem;font-weight:800}
+.postcard p{color:var(--muted);max-width:30ch}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;border:0;border-radius:10px;background:var(--teal);color:var(--teal-ink);font-weight:700;padding:12px 20px}
+.btn:hover{filter:brightness(1.08)}
+.btn.wide{width:100%}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.small{padding:8px 14px;font-size:.9rem}
+.btn:disabled{opacity:.6;cursor:progress}
+
+/* Other views */
+.viewhead{padding-block:22px 12px}
+.viewhead h1{font-size:clamp(1.6rem,3vw,2rem);font-weight:800}
+.viewhead p{color:var(--muted);margin-top:4px;max-width:60ch}
+.cogrid,.tips,.contact{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px;margin-top:10px}
+.cocard,.tip,.ccard{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:16px;min-width:0}
+.cocard{display:flex;align-items:center;gap:12px}
+.cocard .t{flex:1;min-width:0}
+.cocard b{display:block;overflow-wrap:anywhere}
+.cocard small{color:var(--muted)}
+.tip h3{font-size:1.05rem;margin-bottom:6px}
+.tip p{color:var(--muted)}
+.ccard{display:flex;flex-direction:column;gap:8px}
+.ccard .ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff}
+.ccard .ico .ic{width:22px;height:22px}
+.ccard h3{font-size:1.1rem}
+.addr{font-weight:700;overflow-wrap:anywhere;user-select:all}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start;margin-top:10px}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:18px}
+.form .wide{grid-column:1/-1}
+.fld{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fld label{font-size:.78rem;font-weight:700}
+.fld input,.fld select,.fld textarea{width:100%;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.fld textarea{resize:vertical;min-height:80px}
+.toggle{display:flex;align-items:flex-start;gap:12px;padding:12px;border:1px dashed var(--line);border-radius:12px}
+.toggle input{width:20px;height:20px;margin-top:2px;accent-color:var(--teal)}
+.hint{font-size:.85rem;color:var(--muted)}
+.how{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.how h3{font-size:1.1rem}
+.how p{color:var(--muted);font-size:.92rem}
+
+/* Footer */
+footer{background:var(--card);border-top:1px solid var(--line);margin-top:22px}
+.fgrid{display:grid;grid-template-columns:1.2fr .9fr .9fr .9fr 1.5fr;gap:22px;padding-block:18px}
+footer .logo{color:var(--ink)}
+footer .logo svg{fill:var(--ink)}
+.copy{color:var(--muted);font-size:.82rem;margin-top:12px}
+.fcol h4{margin:0 0 6px;font-size:.85rem}
+.fcol button{display:block;border:0;background:none;padding:2px 0;color:var(--ink);font-size:.86rem;text-align:left}
+.fcol button:hover{color:var(--teal)}
+.safe{display:flex;gap:10px;align-items:flex-start;font-size:.84rem;color:var(--muted)}
+.safe .ic{width:30px;height:30px;color:var(--ink)}
+.safe b{display:block;color:var(--ink);font-size:.9rem;margin-bottom:2px}
+.social{display:flex;gap:12px;margin-top:10px}
+.social a{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--ink);border:1px solid var(--line)}
+.social a:hover{color:var(--teal);border-color:var(--teal)}
+
+/* Modal + toast */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(4,12,30,.55);backdrop-filter:blur(4px);display:flex;align-items:flex-start;justify-content:center;
+  padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));overflow-y:auto}
+.modal{width:min(100%,540px);margin-block:auto;padding:24px;background:var(--card);border:1px solid var(--line);border-radius:16px;position:relative}
+.modal h2{font-size:1.5rem;font-weight:800;padding-right:36px}
+.close{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:transparent;font-size:1.2rem;line-height:1}
+.modal .co{color:var(--muted);margin-top:2px}
+.modal .meta{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--muted);font-size:.9rem;margin:10px 0 14px}
+.modal .meta span{display:inline-flex;align-items:center;gap:5px}
+.modal .meta .ic{width:15px;height:15px}
+.modal p{margin-bottom:12px}
+.apply{border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
+.apply h3{font-size:1rem;margin-bottom:8px}
+.locked{position:relative;overflow:hidden;border-radius:12px;border:1px solid var(--line);margin-top:14px;min-height:170px}
+.locked .fake{padding:16px;filter:blur(6px);user-select:none;opacity:.7}
+.locked .fake div{height:12px;border-radius:6px;background:var(--line);margin-bottom:10px}
+.locked .over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:12px;background:linear-gradient(180deg,transparent,var(--card) 120%)}
+.price{font-size:2rem;font-weight:800}
+.methods{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.method{border:2px solid var(--line);border-radius:12px;padding:12px;font-weight:700;background:transparent;text-align:left}
+.method[aria-pressed="true"]{border-color:var(--teal)}
+.notice{font-size:.85rem;color:var(--warn);background:var(--warn-bg);border-radius:10px;padding:10px 12px;margin-top:12px}
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);opacity:0;z-index:80;background:var(--ink);color:var(--card);padding:12px 18px;border-radius:12px;font-weight:600;transition:.25s;pointer-events:none;max-width:calc(100vw - 32px)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Tablet */
+@media (max-width:1000px){
+  .cols,.two{grid-template-columns:1fr}
+  .postcard{flex-direction:row;text-align:left;gap:16px;padding:18px}
+  .postcard .btn{width:auto;white-space:nowrap}
+  .fgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .fgrid>:first-child,.fgrid>:last-child{grid-column:1/-1}
+}
+/* Phone */
+@media (max-width:760px){
+  .links{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;gap:0;background:var(--nav);padding:6px max(16px,env(safe-area-inset-right,0px)) 14px max(16px,env(safe-area-inset-left,0px));box-shadow:0 14px 24px rgba(0,0,0,.3)}
+  .links.open{display:flex}
+  .links button{text-align:left;padding:14px 2px;border-bottom:1px solid rgba(255,255,255,.14);font-size:1rem}
+  .links button[aria-current="page"]{border-bottom-color:var(--nav-accent)}
+  .burger{display:grid}
+  .intro{padding-block:16px 12px}
+  .sb{grid-template-columns:1fr}
+  .sf+.sf{border-left:0;border-top:1px solid var(--line)}
+  .go{margin:10px;padding:13px;justify-content:center}
+  .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;margin-inline:-2px;scrollbar-width:thin}
+  .chips .lk{white-space:nowrap}
+  .grid2{grid-template-columns:1fr}
+  .card{grid-template-columns:auto minmax(0,1fr);gap:10px 12px}
+  .side{max-width:none;grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;text-align:left;gap:8px 12px;padding-top:10px;border-top:1px solid var(--line)}
+  .postcard{flex-direction:column;text-align:center}
+  .postcard .btn{width:100%}
+  .form{grid-template-columns:1fr}
+  .fgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .methods{grid-template-columns:1fr}
+  .plane{width:84px}
+}
+
+/* Hero carousel */
+.hero{position:relative;margin-top:16px;border-radius:16px;overflow:hidden;box-shadow:var(--shadow);background:#0b2447}
+.rail{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.rail::-webkit-scrollbar{display:none}
+.rail:focus-visible{outline-offset:-3px}
+.slide{position:relative;flex:0 0 100%;min-width:0;height:clamp(168px,15vw,184px);scroll-snap-align:start;color:#fff;overflow:hidden}
+.slide video,.slide .still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:72% center;background:#0b2447}
+.slide .scrim{position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,18,46,.86) 0%,rgba(6,18,46,.6) 40%,rgba(6,18,46,0) 76%)}
+.slide .txt{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:8px;padding:0 clamp(18px,4vw,52px);max-width:min(600px,86%)}
+.tag{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);padding:4px 10px;border-radius:999px}
+.slide h2{font-size:clamp(1.3rem,3vw,2rem);font-weight:800;line-height:1.1;letter-spacing:-.01em;text-wrap:balance;text-shadow:0 2px 14px rgba(0,0,0,.35)}
+.slide p{font-size:.95rem;opacity:.95;max-width:62ch;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+.btn.light{background:#fff;color:#0b2447}
+.btn.light:hover{filter:none;background:#e8f1ff}
+.hbtn{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.88);color:#0b2447;display:grid;place-items:center;z-index:2;opacity:.9}
+.hbtn:hover{opacity:1;background:#fff}
+.hbtn.prev{left:10px}.hbtn.next{right:10px}
+.hbtn.prev .ic{transform:rotate(90deg)}.hbtn.next .ic{transform:rotate(-90deg)}
+.hbar{position:absolute;right:14px;bottom:12px;display:flex;align-items:center;gap:10px;background:rgba(6,18,46,.58);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:6px 12px;border-radius:999px;color:#fff;z-index:2;font-size:.8rem;font-weight:700}
+.hplay{border:0;background:none;color:#fff;width:22px;height:22px;display:grid;place-items:center;padding:0}
+.hplay .ic{width:14px;height:14px}
+.dots{display:flex;gap:6px;align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;border:0;background:rgba(255,255,255,.5);padding:0;transition:width .2s}
+.dot[aria-current="true"]{background:#fff;width:22px;border-radius:5px}
+
+/* Job pictures */
+.thumb{position:relative;width:64px;height:64px;border-radius:12px;overflow:hidden;flex:none;background:var(--line)}
+.thumb svg,.thumb img,.mart svg,.mart img{width:100%;height:100%;display:block;object-fit:cover}
+.thumb .lb{position:absolute;right:3px;bottom:3px;width:21px;height:21px;border-radius:50%;background:var(--avatar);color:#fff;font-size:.68rem;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px #fff}
+.mart{margin:-24px -24px 16px;height:170px;border-radius:16px 16px 0 0;overflow:hidden;background:var(--line)}
+.close{background:var(--card);z-index:2}
+.photo-prev{display:none;width:100%;max-height:150px;object-fit:cover;border-radius:10px;margin-top:6px}
+.photo-prev.on{display:block}
+@media (max-width:760px){
+  .hero{margin-top:12px}
+  .slide{height:184px}
+  .slide p{display:none}
+  .hbtn{display:none}
+  .slide .txt{max-width:90%}
+  .thumb{width:58px;height:58px}
+  .hbar{right:10px;bottom:10px;padding:5px 10px}
+}
+.spin{width:46px;height:46px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--teal);animation:sp 1s linear infinite;margin:18px 0 14px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.spin{animation-duration:3s}}
+.err{color:var(--bad);font-size:.85rem;margin-top:4px}
+.okring{width:54px;height:54px;border-radius:50%;background:var(--free-bg);color:var(--free);display:grid;place-items:center;margin:14px 0 8px}
+.okring .ic{width:28px;height:28px;stroke-width:2.6}
+.badring{width:54px;height:54px;border-radius:50%;background:var(--warn-bg);color:var(--bad);display:grid;place-items:center;margin:14px 0 8px}
+.badring .ic{width:26px;height:26px;stroke-width:2.6}
+.method small{font-weight:500;color:var(--muted)}
+.method:disabled{opacity:.55;cursor:not-allowed}
+
+/* Upgrade polish */
+.fresh{color:var(--teal)!important;font-weight:700}
+@keyframes vin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.view:not([hidden]){animation:vin .28s ease both}
+@media (prefers-reduced-motion: reduce){.view:not([hidden]){animation:none}}
+.hprog{position:absolute;left:0;bottom:0;height:3px;width:0;background:rgba(255,255,255,.9);z-index:3}
+.hprog.run{animation:prog 7s linear forwards}
+.hero.hold .hprog{animation-play-state:paused}
+@keyframes prog{from{width:0}to{width:100%}}
+.new{display:inline-block;margin-left:7px;font-size:.64rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--teal);background:var(--teal-soft);padding:2px 6px;border-radius:6px;vertical-align:2px}
+.ago{display:none}
+.social{margin-top:12px}
+@media (min-width:761px){.slide .txt{padding-left:68px}}
+@media (max-width:760px){
+  .intro p{display:none}
+  .ago{display:inline}
+  .when{display:none}
+  .side{justify-content:space-between}
+  .chips{padding-right:28px;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+  .postcard{flex-direction:row;flex-wrap:nowrap;align-items:center;text-align:left;padding:14px;gap:12px}
+  .postcard .ring{width:44px;height:44px;flex:none}
+  .postcard .ring .ic{width:22px;height:22px}
+  .postcard h3{font-size:1.1rem;flex:1}
+  .postcard p{display:none}
+  .postcard .btn{width:auto;white-space:nowrap;padding:10px 14px}
+  .fgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .fcol button{font-size:.8rem}
+  .fcol h4{font-size:.78rem}
+}
+</style>
+
+<div class="sky" aria-hidden="true">
+  <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+  <div class="flight f2"><div class="trail"></div><svg class="plane" viewBox="0 0 130 44"><use href="#plane-shape"/></svg></div>
+  <div class="flight f1"><div class="trail"></div><svg class="plane" viewBox="0 0 130 44"><use href="#plane-shape"/></svg></div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="plane-shape">
+      <path d="M16 19 L7 3 L18 3 L33 16Z" fill="var(--plane)"/>
+      <path d="M6 22 Q6 15 30 14 L100 15 Q126 17 126 23 Q126 29 100 31 L30 32 Q6 31 6 22Z" fill="var(--plane)"/>
+      <path d="M54 25 L82 42 L94 42 L80 24Z" fill="var(--plane2)"/>
+      <ellipse cx="72" cy="34" rx="8" ry="3.4" fill="var(--plane2)"/>
+    </g>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></symbol>
+    <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="1.5"/><path d="M10 8h4M10 12h4M10 16h4"/></symbol>
+    <symbol id="i-hybrid" viewBox="0 0 24 24"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5C9.5 8.5 10.5 8 12 8s2.5.6 2.5 1.6S13.5 11 12 11.3 9.5 12.2 9.5 13.3 10.5 15 12 15s2.5-.5 2.5-1.5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></symbol>
+    <symbol id="i-fb" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M13.5 22v-8h2.7l.5-3.2h-3.2V8.7c0-.9.4-1.7 1.8-1.7h1.5V4.2S15.4 4 14.2 4C11.7 4 10 5.5 10 8.4v2.4H7.2V14H10v8z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M8 5v14l11-7z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7 5h4v14H7zM13 5h4v14h-4z"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+<header class="nav">
+  <div class="in">
+    <button class="logo" type="button" data-view="home" aria-label="SkyHire home">
+      <svg viewBox="0 0 40 28" aria-hidden="true"><path d="M2 8C12 1 28 1 38 8l-4 4C26 7 14 7 6 12z"/><path d="M6 15c8-5 20-5 28 0l-4 3.5c-6-3.5-14-3.5-20 0z"/><path d="M11 21c6-3 12-3 18 0l-3 3c-4-2-8-2-12 0z"/></svg>
+      <span><b>SkyHire</b><small>Jobs in every field</small></span>
+    </button>
+    <nav class="links" id="links" aria-label="Main">
+      <button type="button" data-view="home" aria-current="page">Find Jobs</button>
+      <button type="button" data-view="companies">Companies</button>
+      <button type="button" data-view="advice">Career Advice</button>
+      <button type="button" data-view="employers">For Employers</button>
+    </nav>
+    <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <!-- HOME -->
+  <div class="in view" id="v-home">
+    <section class="hero" id="hero" aria-roledescription="carousel" aria-label="SkyHire highlights">
+      <div class="rail" id="rail" tabindex="0">
+      <article class="slide" role="group" aria-roledescription="slide" aria-label="1 of 4">
+        <img class="still" src="media/ad1.jpg" alt="" aria-hidden="true">
+        <video src="media/ad1.mp4" poster="media/ad1.jpg" muted loop playsinline preload="none" aria-hidden="true"></video>
+        <div class="scrim"></div>
+        <div class="txt"><span class="tag">Jobs worldwide</span><h2>Fly into your next career</h2><p>Aviation, tech, healthcare, hospitality and more, all in one place.</p><button class="btn light" type="button" data-act="search">Browse jobs <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
+      </article>
+      <article class="slide" role="group" aria-roledescription="slide" aria-label="2 of 4">
+        <img class="still" src="media/ad2.jpg" alt="" aria-hidden="true">
+        <video src="media/ad2.mp4" poster="media/ad2.jpg" muted loop playsinline preload="none" aria-hidden="true"></video>
+        <div class="scrim"></div>
+        <div class="txt"><span class="tag">For employers</span><h2>Hire faster with SkyHire</h2><p>Post a job in a minute and reach job seekers across every field.</p><button class="btn light" type="button" data-act="post">Post a job <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
+      </article>
+      <article class="slide" role="group" aria-roledescription="slide" aria-label="3 of 4">
+        <img class="still" src="media/ad3.jpg" alt="" aria-hidden="true">
+        <video src="media/ad3.mp4" poster="media/ad3.jpg" muted loop playsinline preload="none" aria-hidden="true"></video>
+        <div class="scrim"></div>
+        <div class="txt"><span class="tag">Work abroad</span><h2>Verified jobs, near and far</h2><p>Premium listings show their fee up front and give you a receipt.</p><button class="btn light" type="button" data-act="premium">See premium jobs <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
+      </article>
+      <article class="slide" role="group" aria-roledescription="slide" aria-label="4 of 4">
+        <img class="still" src="media/ad4.jpg" alt="" aria-hidden="true">
+        <video src="media/ad4.mp4" poster="media/ad4.jpg" muted loop playsinline preload="none" aria-hidden="true"></video>
+        <div class="scrim"></div>
+        <div class="txt"><span class="tag">Stay safe</span><h2>Apply with confidence</h2><p>Never pay anyone outside SkyHire. Read our tips before you apply.</p><button class="btn light" type="button" data-act="safety">Safety tips <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
+      </article>
+      </div>
+      <button class="hbtn prev" type="button" aria-label="Previous slide" data-step="-1"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button class="hbtn next" type="button" aria-label="Next slide" data-step="1"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <div class="hprog" id="hprog" aria-hidden="true"></div>
+      <div class="hbar"><span id="hcount">1 / 4</span><button class="hplay" id="hplay" type="button" aria-label="Pause videos"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg></button><div class="dots" id="dots"></div></div>
+    </section>
+    <section class="intro">
+      <h1>Find the right job for you</h1>
+      <p>Discover opportunities across every field and take the next step in your career.</p>
+    </section>
+
+    <form class="sb" id="searchForm" role="search">
+      <div class="sf"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+        <div><label for="q">Job title</label><input id="q" type="search" placeholder="e.g. Cabin crew, Nurse" autocomplete="off"></div></div>
+      <div class="sf"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg>
+        <div><label for="cat">Category</label><select id="cat"></select><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></div></div>
+      <div class="sf"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>
+        <div><label for="loc">Location</label><input id="loc" type="search" placeholder="City or remote" autocomplete="off"></div></div>
+      <button class="go" type="submit"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>Search</button>
+    </form>
+
+    <div class="chips" id="chips"></div>
+
+    <div class="cols">
+      <section aria-live="polite">
+        <div class="fhead"><h2 id="ftitle">Featured Jobs</h2><p id="fsub">Handpicked opportunities from trusted employers</p></div>
+        <div class="grid2" id="grid"></div>
+        <div class="ffoot" id="ffoot"></div>
+      </section>
+      <aside class="postcard">
+        <div class="ring"><svg class="ic" aria-hidden="true"><use href="#i-briefcase"/></svg></div>
+        <h3>Post a job</h3>
+        <p>Reach top talent across every field. Post your job for free, or ask applicants to pay a fee to unlock it.</p>
+        <button class="btn wide" type="button" data-view="employers">Post a job <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      </aside>
+    </div>
+  </div>
+
+  <!-- COMPANIES -->
+  <div class="in view" id="v-companies" hidden>
+    <section class="viewhead"><h1>Companies hiring now</h1><p>Pick a company to see all of its open jobs.</p></section>
+    <div class="cogrid" id="cogrid"></div>
+  </div>
+
+  <!-- ADVICE -->
+  <div class="in view" id="v-advice" hidden>
+    <section class="viewhead"><h1>Career advice</h1><p>Short, practical tips for job seekers.</p></section>
+    <div class="tips">
+      <div class="tip"><h3>Tailor your CV</h3><p>Match your CV to each job. Put the skills named in the advert near the top and keep it to two pages.</p></div>
+      <div class="tip"><h3>Prepare for interviews</h3><p>Research the company, prepare three real stories about your work, and bring two questions of your own.</p></div>
+      <div class="tip"><h3>Spot job scams</h3><p>Be careful with any job that asks for money outside this site. On SkyHire, premium fees are shown before you pay and you get a receipt. Never share your passport or bank PIN.</p></div>
+      <div class="tip"><h3>Negotiate your pay</h3><p>Know the market rate for the role, name a range, and ask about allowances, housing and leave, not only salary.</p></div>
+    </div>
+  </div>
+
+  <!-- EMPLOYERS -->
+  <div class="in view" id="v-employers" hidden>
+    <section class="viewhead"><h1>Post a job</h1><p>Add a listing in a minute. Free listings are open to everyone. Premium listings ask applicants for a fee to unlock the apply details.</p></section>
+    <div class="two">
+      <form class="form" id="postForm">
+        <div class="fld"><label for="pTitle">Job title</label><input id="pTitle" required placeholder="e.g. Ground handling agent"></div>
+        <div class="fld"><label for="pCompany">Company</label><input id="pCompany" required placeholder="Company name"></div>
+        <div class="fld"><label for="pCat">Category</label><select id="pCat"></select></div>
+        <div class="fld"><label for="pLoc">Location</label><input id="pLoc" required placeholder="City, country"></div>
+        <div class="fld"><label for="pType">Job type</label><select id="pType"><option>Full-time</option><option>Part-time</option><option>Contract</option></select></div>
+        <div class="fld"><label for="pMode">Work mode</label><select id="pMode"><option>On-site</option><option>Remote</option><option>Hybrid</option></select></div>
+        <div class="fld"><label for="pPay">Pay</label><input id="pPay" placeholder="e.g. KES 60,000 / mo"></div>
+        <div class="fld"><label for="pApply">Apply email</label><input id="pApply" type="email" required placeholder="jobs@yourcompany.com"></div>
+        <div class="fld wide"><label for="pDesc">Description</label><textarea id="pDesc" required placeholder="What the person will do, what you need, and how to apply."></textarea></div>
+        <label class="toggle wide" for="pPaid"><input type="checkbox" id="pPaid"><span><strong>Premium: applicants pay to unlock</strong><br><span class="hint">Apply details stay hidden until the applicant pays your fee.</span></span></label>
+        <div class="fld wide" id="feeWrap" hidden><label for="pFee">Unlock fee (KES)</label><input id="pFee" type="number" min="50" step="50" value="500"></div>
+        <div class="fld wide"><label for="pPhoto">Job photo (optional)</label><input id="pPhoto" type="file" accept="image/*"><img class="photo-prev" id="photoPrev" alt="Selected job photo preview"><span class="hint">Without a photo, a picture for the category is used.</span></div>
+        <div class="wide"><button class="btn" type="submit">Add job to the board</button></div>
+      </form>
+      <div class="how">
+        <h3>How premium works</h3>
+        <p>The applicant sees the title, pay and location for free. They pay your fee to see how to apply, and receive a receipt.</p>
+        <p>Only charge for real services such as document checks or placement. Charging for a job that does not exist is fraud.</p>
+        <p class="hint">Jobs you add show in your own browser for now. Connect a database to keep them for everyone.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTACT -->
+  <div class="in view" id="v-contact" hidden>
+    <section class="viewhead"><h1>Contact us</h1><p>Questions, partnerships, or a listing you want reported or removed? Reach us on any of these.</p></section>
+    <div class="contact">
+      <div class="ccard">
+        <div class="ico" style="background:#d93025"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg></div>
+        <h3>Gmail</h3><div class="addr">yourname@gmail.com</div>
+        <div class="row"><a class="btn small" target="_blank" rel="noopener" href="https://mail.google.com/mail/?view=cm&fs=1&to=yourname%40gmail.com">Write in Gmail</a><button class="btn small ghost" type="button" data-copy="yourname@gmail.com">Copy address</button></div>
+      </div>
+      <div class="ccard">
+        <div class="ico" style="background:#1877f2"><svg class="ic" aria-hidden="true"><use href="#i-fb"/></svg></div>
+        <h3>Facebook</h3><div class="addr">facebook.com/yourpage</div>
+        <div class="row"><a class="btn small" target="_blank" rel="noopener" href="https://www.facebook.com/">Open our page</a><button class="btn small ghost" type="button" data-copy="facebook.com/yourpage">Copy link</button></div>
+      </div>
+      <div class="ccard">
+        <div class="ico" style="background:#128c7e"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg></div>
+        <h3>Phone and WhatsApp</h3><div class="addr">+1 304 512 8435</div>
+        <div class="row"><a class="btn small" target="_blank" rel="noopener" href="https://wa.me/13045128435">Chat on WhatsApp</a><button class="btn small ghost" type="button" data-copy="+1 304 512 8435">Copy number</button></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="in fgrid">
+    <div>
+      <div class="logo"><svg viewBox="0 0 40 28" aria-hidden="true"><path d="M2 8C12 1 28 1 38 8l-4 4C26 7 14 7 6 12z"/><path d="M6 15c8-5 20-5 28 0l-4 3.5c-6-3.5-14-3.5-20 0z"/><path d="M11 21c6-3 12-3 18 0l-3 3c-4-2-8-2-12 0z"/></svg><span><b>SkyHire</b><small>Jobs in every field</small></span></div>
+      <p class="copy">© 2026 SkyHire Jobs. Sample listings for preview.</p>
+      <div class="social">
+        <a href="https://mail.google.com/mail/?view=cm&fs=1&to=yourname%40gmail.com" target="_blank" rel="noopener" aria-label="Email us on Gmail"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg></a>
+        <a href="https://www.facebook.com/" target="_blank" rel="noopener" aria-label="Facebook"><svg class="ic" aria-hidden="true"><use href="#i-fb"/></svg></a>
+        <a href="https://wa.me/13045128435" target="_blank" rel="noopener" aria-label="WhatsApp"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg></a>
+      </div>
+    </div>
+    <div class="fcol"><h4>For Job Seekers</h4><button type="button" data-view="home">Find Jobs</button><button type="button" data-view="companies">Companies</button><button type="button" data-view="advice">Career Advice</button></div>
+    <div class="fcol"><h4>For Employers</h4><button type="button" data-view="employers">Post a Job</button><button type="button" data-view="employers">Premium listings</button></div>
+    <div class="fcol"><h4>Company</h4><button type="button" data-view="contact">Contact Us</button><button type="button" data-view="advice">Safety tips</button></div>
+    <div>
+      <div class="safe"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><div><b>Your safety and trust matter</b>Premium listings show their fee before you pay and give you a receipt. Never send money outside SkyHire. <button class="lk under" type="button" data-view="contact" style="padding:0;font-size:inherit">Report a suspicious job</button></div></div>
+    </div>
+  </div>
+</footer>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <button class="close" id="mClose" aria-label="Close" type="button">×</button>
+    <div id="mBody"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  /* M-Pesa settings. Leave api empty for the demo checkout. To take real payments, deploy the
+     backend folder and put its https address in config.js, e.g. "https://skyhire-mpesa.onrender.com". */
+  var MPESA={api:(typeof window.SKYHIRE_API==="string"?window.SKYHIRE_API:""),pollMs:3000,timeoutMs:90000};
+  var CATS=["Aviation & Travel","Technology","Healthcare","Hospitality","Education","Construction & Trades","Finance & Admin","Driving & Logistics","Sales & Marketing","Care & Domestic"];
+  var jobs=[
+    {id:1,title:"Cabin Crew",company:"Savanna Air",cat:CATS[0],loc:"Nairobi, Kenya",type:"Full-time",mode:"On-site",level:"Entry",high:false,pay:"KES 85,000 / mo",posted:"2 days ago",fee:0,apply:"crew@savannaair.example",desc:"Welcome passengers, lead safety briefings and deliver calm, friendly service on regional and international flights. Full paid training is provided. You need KCSE or equivalent, fluent English and Swahili, and the ability to swim."},
+    {id:4,title:"Hotel Receptionist",company:"Gulf Horizon Recruitment",cat:CATS[3],loc:"Dubai, UAE",type:"Contract",mode:"On-site",level:"Entry",high:false,pay:"AED 3,200 / mo",posted:"Today",fee:1000,apply:"apply@gulfhorizon.example",desc:"Verified placement with a four-star hotel group. Includes accommodation, meals and a return ticket on completion of a 2-year contract. The unlock fee covers document checks and interview scheduling. Receipt issued on payment."},
+    {id:2,title:"Frontend Developer",company:"Pesa Labs",cat:CATS[1],loc:"Remote (Africa)",type:"Full-time",mode:"Remote",level:"Mid",high:true,pay:"USD 2,400 / mo",posted:"Today",fee:0,apply:"talent@pesalabs.example",desc:"Build fast, accessible web apps for mobile-money products. You work in TypeScript and React, ship weekly and pair with designers. Two or more years of shipped work expected."},
+    {id:7,title:"Ground Handling Agent",company:"Jetline Services",cat:CATS[0],loc:"Doha, Qatar",type:"Contract",mode:"On-site",level:"Entry",high:false,pay:"QAR 2,600 / mo",posted:"Yesterday",fee:1500,apply:"jobs@jetline.example",desc:"Airport ramp and check-in support for a major hub on a 2-year contract. Visa, flights and shared housing are included. The unlock fee covers medical screening and visa processing paperwork. Receipt issued on payment."},
+    {id:3,title:"Registered Nurse",company:"Lakeview Hospital",cat:CATS[2],loc:"Kisumu, Kenya",type:"Full-time",mode:"On-site",level:"Mid",high:false,pay:"KES 95,000 / mo",posted:"3 days ago",fee:0,apply:"hr@lakeview.example",desc:"Care for patients on a busy medical ward, support doctors during rounds and keep clear records. Valid nursing council licence and two years of ward experience required."},
+    {id:13,title:"Data Analyst",company:"Kilele Insights",cat:CATS[1],loc:"Kampala, Uganda",type:"Full-time",mode:"Hybrid",level:"Mid",high:false,pay:"UGX 6,500,000 / mo",posted:"3 days ago",fee:500,apply:"people@kilele.example",desc:"Turn survey data into clear dashboards for development clients. SQL and Python required. Priority screening listing: the unlock fee covers assessment marking. Receipt issued on payment."},
+    {id:5,title:"Primary School Teacher",company:"Bright Steps Academy",cat:CATS[4],loc:"Nakuru, Kenya",type:"Full-time",mode:"On-site",level:"Mid",high:false,pay:"KES 55,000 / mo",posted:"5 days ago",fee:0,apply:"head@brightsteps.example",desc:"Teach Grade 4 across core subjects, plan lessons and report to parents each term. TSC registration or diploma in primary education required."},
+    {id:11,title:"Live-in Nanny",company:"Maple Care Agency",cat:CATS[9],loc:"Toronto, Canada",type:"Contract",mode:"On-site",level:"Entry",high:false,pay:"CAD 2,300 / mo",posted:"2 days ago",fee:1500,apply:"apply@maplecare.example",desc:"Care for two school-age children in a family home on a 2-year contract. The agency supports work permit paperwork and flights. The unlock fee covers file review and employer matching. Receipt issued on payment."},
+    {id:8,title:"Accounts Assistant",company:"Mara Foods",cat:CATS[6],loc:"Nairobi, Kenya",type:"Full-time",mode:"Hybrid",level:"Entry",high:false,pay:"KES 70,000 / mo",posted:"4 days ago",fee:0,apply:"finance@marafoods.example",desc:"Post invoices, reconcile supplier accounts and support month-end close. CPA Part 2 or equivalent and working Excel skills."},
+    {id:9,title:"Delivery Driver",company:"Swift Cargo",cat:CATS[7],loc:"Nairobi, Kenya",type:"Full-time",mode:"On-site",level:"Entry",high:false,pay:"KES 48,000 / mo",posted:"Today",fee:0,apply:"drivers@swiftcargo.example",desc:"Deliver parcels on a fixed city route in a company van. Valid class B licence, two years of driving and good knowledge of Nairobi roads."},
+    {id:10,title:"Social Media Manager",company:"Rafiki Brands",cat:CATS[8],loc:"Remote",type:"Part-time",mode:"Remote",level:"Mid",high:false,pay:"KES 40,000 / mo",posted:"6 days ago",fee:0,apply:"hello@rafikibrands.example",desc:"Plan and publish daily content for three consumer brands, reply to comments and report monthly results. A portfolio of past accounts is required."},
+    {id:12,title:"Aircraft Maintenance Technician",company:"Rift Valley Aviation",cat:CATS[0],loc:"Wilson Airport, Nairobi",type:"Full-time",mode:"On-site",level:"Senior",high:true,pay:"KES 150,000 / mo",posted:"1 week ago",fee:0,apply:"engineering@riftvalley.example",desc:"Carry out scheduled inspections on light turboprop aircraft and sign off work to approved standards. Valid aircraft maintenance licence required."},
+    {id:6,title:"Site Electrician",company:"Kijani Builders",cat:CATS[5],loc:"Mombasa, Kenya",type:"Contract",mode:"On-site",level:"Mid",high:false,pay:"KES 2,800 / day",posted:"1 week ago",fee:0,apply:"sites@kijani.example",desc:"Install and test wiring on a new residential block for six months. Grade I or II trade certificate, own basic tools and a clean safety record."}
+  ];
+  var FILTERS=[
+    ["free","list","Free to apply",function(j){return !j.fee}],
+    ["prem","lock","Premium",function(j){return j.fee>0}],
+    ["remote","laptop","Remote",function(j){return j.mode==="Remote"}],
+    ["full","briefcase","Full-time",function(j){return j.type==="Full-time"}],
+    ["part","clock","Part-time",function(j){return j.type==="Part-time"}],
+    ["entry","building","Entry level",function(j){return j.level==="Entry"}],
+    ["hybrid","hybrid","Hybrid",function(j){return j.mode==="Hybrid"}],
+    ["high","coin","High salary",function(j){return !!j.high}]
+  ];
+  if(MPESA.api){jobs.forEach(function(j){if(j.fee>0)j.apply=""})}
+  var state={q:"",cat:"All categories",loc:"",f:{},all:false,page:0};
+  var unlocked={};
+  try{var s=localStorage.getItem("skyhire-unlocked");if(s)unlocked=JSON.parse(s)||{}}catch(e){}
+  function saveUnlocked(){try{localStorage.setItem("skyhire-unlocked",JSON.stringify(unlocked))}catch(e){}}
+  var $=function(id){return document.getElementById(id)};
+  function esc(t){return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+  function ic(n,c){return '<svg class="ic'+(c?" "+c:"")+'" aria-hidden="true"><use href="#i-'+n+'"/></svg>'}
+  function kes(n){return "KES "+Number(n).toLocaleString("en-US")}
+  function jobById(id){for(var i=0;i<jobs.length;i++)if(String(jobs[i].id)===String(id))return jobs[i]}
+
+
+  /* ---------- Job pictures (illustrated scenes, one per category) ---------- */
+  var PAL=[["#2a78d6","#bfe3ff"],["#16254d","#3a5bd0"],["#0e8f9b","#c8f1f3"],["#c2692a","#ffd9a8"],["#2c8a5b","#d5f2c4"],["#e07a1f","#ffe0a8"],["#3b3f9f","#c9ccff"],["#345a7a","#cfe3f3"],["#c23a6b","#ffd1e0"],["#4f8f7a","#f1e3c9"]];
+  var SCENE=[
+    '<circle cx="128" cy="24" r="10" fill="#fff3c4" opacity=".9"/><ellipse cx="30" cy="72" rx="22" ry="7" fill="#fff" opacity=".85"/><ellipse cx="128" cy="66" rx="26" ry="8" fill="#fff" opacity=".8"/><ellipse cx="42" cy="30" rx="16" ry="5" fill="#fff" opacity=".6"/><path d="M26 66 Q52 63 72 58" stroke="#fff" stroke-opacity=".7" stroke-width="2.4" fill="none" stroke-linecap="round"/><g transform="translate(84 48) rotate(-16)"><path d="M-30 0 L-40 -14 L-31 -14 L-18 -1Z" fill="#fff"/><path d="M-41 3 Q-42 -4 -20 -5 L28 -4.5 Q44 -3 44 1 Q44 6 28 6.5 L-20 6.5 Q-41 7 -41 3Z" fill="#fff"/><path d="M-3 4 L-17 24 L-8 24 L13 4Z" fill="#cfe0f4"/><path d="M-3 -3 L-14 -22 L-6 -22 L11 -3Z" fill="#e8f1fb"/><path d="M-39 3.5 Q2 6 43 3" stroke="#ff6a2b" stroke-width="1.4" fill="none"/><g fill="#4c86d6"><circle cx="-14" cy="0" r="1.1"/><circle cx="-8" cy="0" r="1.1"/><circle cx="-2" cy="0" r="1.1"/><circle cx="4" cy="0" r="1.1"/><circle cx="10" cy="0" r="1.1"/><circle cx="16" cy="0" r="1.1"/></g></g>',
+    '<g fill="#fff" opacity=".25"><circle cx="24" cy="26" r="1.6"/><circle cx="140" cy="30" r="1.6"/><circle cx="20" cy="74" r="1.6"/><circle cx="142" cy="70" r="1.6"/><circle cx="118" cy="16" r="1.2"/></g><rect x="38" y="62" width="84" height="6" rx="3" fill="#cfd8ee"/><rect x="46" y="27" width="68" height="37" rx="4" fill="#0c1530" stroke="#8fa6ff" stroke-width="1.2"/><rect x="52" y="33" width="24" height="3.2" rx="1.6" fill="#6ee7b7"/><rect x="52" y="40" width="40" height="3.2" rx="1.6" fill="#93c5fd"/><rect x="58" y="47" width="32" height="3.2" rx="1.6" fill="#fca5a5"/><rect x="52" y="54" width="22" height="3.2" rx="1.6" fill="#fde68a"/><rect x="96" y="33" width="12" height="3.2" rx="1.6" fill="#c4b5fd"/>',
+    '<path d="M16 50 H58 l5 -14 l7 28 l6 -20 l4 6 H146" stroke="#fff" stroke-opacity=".8" stroke-width="2.4" fill="none" stroke-linejoin="round" stroke-linecap="round"/><circle cx="80" cy="50" r="23" fill="#fff" opacity=".96"/><rect x="74" y="37" width="12" height="26" rx="3" fill="#e5484d"/><rect x="67" y="44" width="26" height="12" rx="3" fill="#e5484d"/>',
+    '<rect x="0" y="76" width="160" height="24" fill="#8a4a1d"/><rect x="50" y="28" width="58" height="48" fill="#7a3a14"/><rect x="46" y="26" width="66" height="5" rx="1.5" fill="#5c2a0e"/><g fill="#ffe6a8"><rect x="55" y="35" width="8" height="8"/><rect x="68" y="35" width="8" height="8"/><rect x="81" y="35" width="8" height="8"/><rect x="94" y="35" width="8" height="8"/><rect x="55" y="49" width="8" height="8"/><rect x="94" y="49" width="8" height="8"/></g><g fill="#c98b4a"><rect x="68" y="49" width="8" height="8"/><rect x="81" y="49" width="8" height="8"/></g><rect x="71" y="62" width="16" height="14" rx="2" fill="#3b1a08"/><ellipse cx="118" cy="72" rx="12" ry="2.6" fill="#f5d38a"/><path d="M107 71 Q118 50 129 71Z" fill="#f6c453"/><circle cx="118" cy="53" r="2.4" fill="#f6c453"/>',
+    '<g fill="#fff" opacity=".5"><circle cx="28" cy="30" r="3"/><circle cx="136" cy="26" r="2"/><circle cx="130" cy="72" r="3"/></g><path d="M80 73 Q64 67 44 70 L44 48 Q64 44 80 50Z" fill="#fff"/><path d="M80 73 Q96 67 116 70 L116 48 Q96 44 80 50Z" fill="#f1fbe9"/><path d="M80 50 V73" stroke="#9fc58b" stroke-width="1.2"/><g fill="#b9c9ae"><rect x="50" y="54" width="24" height="2.4" rx="1.2"/><rect x="50" y="60" width="20" height="2.4" rx="1.2"/><rect x="88" y="54" width="24" height="2.4" rx="1.2"/><rect x="88" y="60" width="18" height="2.4" rx="1.2"/></g><path d="M64 41 V48 Q80 54 96 48 V41Z" fill="#111827"/><polygon points="80,26 106,35 80,44 54,35" fill="#1f2937"/><path d="M104 36 V47" stroke="#f6c453" stroke-width="1.6"/><circle cx="104" cy="48" r="2" fill="#f6c453"/>',
+    '<rect x="0" y="78" width="160" height="22" fill="#9a5a14"/><path d="M34 72 Q34 56 50 56 Q66 56 66 72Z" fill="#ffd21f"/><rect x="30" y="72" width="40" height="5" rx="2.5" fill="#f2b800"/><rect x="47" y="53" width="6" height="6" rx="1" fill="#f2b800"/><rect x="95" y="26" width="4" height="52" fill="#3a3a3a"/><rect x="62" y="28" width="70" height="3.4" fill="#3a3a3a"/><rect x="99" y="22" width="12" height="6" fill="#555"/><path d="M72 31 V46" stroke="#3a3a3a" stroke-width="1"/><rect x="63" y="46" width="18" height="3.2" fill="#e8e8e8"/><g fill="none" stroke="#5b3a1a" stroke-width="1.4"><rect x="102" y="52" width="26" height="26"/><path d="M102 65 H128 M115 52 V78"/></g>',
+    '<g fill="#fff"><rect x="46" y="62" width="11" height="14" rx="1.5" opacity=".75"/><rect x="62" y="52" width="11" height="24" rx="1.5" opacity=".85"/><rect x="78" y="42" width="11" height="34" rx="1.5" opacity=".92"/><rect x="94" y="32" width="11" height="44" rx="1.5"/></g><path d="M42 56 L62 46 L78 52 L106 28" stroke="#ffd166" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><polygon points="110,25 99,27 107,35" fill="#ffd166"/><circle cx="118" cy="62" r="11" fill="#ffd166" stroke="#e0a800" stroke-width="1.5"/><text x="118" y="67" text-anchor="middle" font-size="14" font-weight="700" fill="#8a5a00" font-family="Figtree,Arial,sans-serif">$</text>',
+    '<rect x="0" y="72" width="160" height="28" fill="#2b3440"/><path d="M0 86 H160" stroke="#fff" stroke-width="1.4" stroke-dasharray="8 7" opacity=".8"/><path d="M14 52 H34 M10 60 H30 M18 44 H36" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".6"/><rect x="40" y="36" width="54" height="32" rx="2.5" fill="#fff"/><rect x="40" y="50" width="54" height="5" fill="#1659b8"/><path d="M96 46 H112 L122 58 V68 H96Z" fill="#ff7a2b"/><path d="M101 50 H111 L117 58 H101Z" fill="#cfe9ff"/><circle cx="58" cy="70" r="7" fill="#111"/><circle cx="58" cy="70" r="3" fill="#aaa"/><circle cx="108" cy="70" r="7" fill="#111"/><circle cx="108" cy="70" r="3" fill="#aaa"/>',
+    '<polygon points="46,50 78,36 78,64 46,56" fill="#fff"/><rect x="52" y="56" width="9" height="15" rx="2.5" fill="#ffe08a"/><ellipse cx="78" cy="50" rx="4" ry="14" fill="#f3b9cd"/><g stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"><path d="M88 42 Q97 50 88 58"/><path d="M95 36 Q108 50 95 64" opacity=".8"/></g><g fill="#ffe08a"><rect x="108" y="58" width="9" height="12" rx="1.5"/><rect x="120" y="48" width="9" height="22" rx="1.5"/><rect x="132" y="38" width="9" height="32" rx="1.5"/></g>',
+    '<ellipse cx="80" cy="82" rx="70" ry="8" fill="#3f7a52" opacity=".9"/><rect x="29" y="64" width="4" height="14" fill="#6b4a2f"/><circle cx="31" cy="58" r="11" fill="#2f6b4f"/><polygon points="80,26 114,50 46,50" fill="#b4543a"/><rect x="54" y="50" width="52" height="28" fill="#fff7e6"/><rect x="73" y="60" width="14" height="18" rx="2" fill="#8a5a3a"/><rect x="58" y="55" width="12" height="10" rx="1.5" fill="#bfe3ff"/><rect x="90" y="55" width="12" height="10" rx="1.5" fill="#bfe3ff"/><path transform="translate(80 38)" d="M0 4 C-6 -2 -10 2 -6 6 L0 12 L6 6 C10 2 6 -2 0 4Z" fill="#ff7a8a"/>'
+  ];
+  function art(j,big){
+    if(j.photo)return '<img src="'+j.photo+'" alt="Photo for '+esc(j.title)+'">';
+    var ci=Math.max(0,CATS.indexOf(j.cat)),pal=PAL[ci],gid="g"+String(j.id)+(big?"m":"");
+    var hue=((Number(j.id)||0)%5-2)*7;
+    return '<svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" role="img" aria-label="'+esc(j.cat)+' illustration" style="filter:hue-rotate('+hue+'deg)"><defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+pal[0]+'"/><stop offset="1" stop-color="'+pal[1]+'"/></linearGradient></defs><rect width="160" height="100" fill="url(#'+gid+')"/>'+SCENE[ci]+'</svg>';
+  }
+
+  /* selects + chips */
+  $("cat").innerHTML='<option>All categories</option>'+CATS.map(function(c){return "<option>"+esc(c)+"</option>"}).join("");
+  $("pCat").innerHTML=CATS.map(function(c){return "<option>"+esc(c)+"</option>"}).join("");
+  function renderChips(){
+    $("chips").innerHTML=FILTERS.map(function(f){return '<button type="button" class="chip" data-chip="'+f[0]+'" aria-pressed="'+(state.f[f[0]]?"true":"false")+'">'+ic(f[1])+esc(f[2])+'</button>'}).join("")+'<button type="button" class="lk" data-clear="1">Clear all</button>';
+  }
+
+  /* jobs */
+  function filtered(){
+    var q=state.q.trim().toLowerCase(),l=state.loc.trim().toLowerCase();
+    return jobs.filter(function(j){
+      if(state.cat!=="All categories"&&j.cat!==state.cat)return false;
+      if(q&&(j.title+" "+j.company+" "+j.cat).toLowerCase().indexOf(q)<0)return false;
+      if(l&&j.loc.toLowerCase().indexOf(l)<0)return false;
+      for(var i=0;i<FILTERS.length;i++){if(state.f[FILTERS[i][0]]&&!FILTERS[i][3](j))return false}
+      return true;
+    });
+  }
+  function isActive(){
+    if(state.q.trim()||state.loc.trim()||state.cat!=="All categories")return true;
+    for(var k in state.f)if(state.f[k])return true;
+    return false;
+  }
+  function cardHtml(j){
+    var paid=j.fee>0,open=unlocked[j.id];
+    var fresh=/^(Today|Just now)$/.test(j.posted);
+    var badge=paid?(open?'<span class="badge free">'+ic("check")+'Unlocked</span>':'<span class="badge prem" title="Pay '+kes(j.fee)+' to unlock">'+ic("lock")+'Premium</span>'):'<span class="badge free">Free to apply</span>';
+    return '<article class="card" role="button" tabindex="0" data-open="'+j.id+'" aria-label="'+esc(j.title+" at "+j.company)+'">'+
+      '<div class="thumb">'+art(j,false)+'<span class="lb" aria-hidden="true">'+esc(j.company.charAt(0).toUpperCase())+'</span></div>'+
+      '<div class="info"><h3>'+esc(j.title)+'</h3><div class="co">'+esc(j.company)+'</div><div class="loc">'+esc(j.loc)+' · '+esc(j.type)+'<span class="ago'+(fresh?' fresh':'')+'"> · '+esc(j.posted)+'</span></div></div>'+
+      '<div class="side">'+badge+'<div class="sal">'+esc(j.pay||"Pay not stated")+'</div><div class="when'+(fresh?' fresh':'')+'">'+ic("clock")+esc(j.posted)+'</div></div></article>';
+  }
+  function render(){
+    renderChips();
+    var list=filtered(),act=isActive();
+    var ps=state.all?9999:(window.innerWidth<760?3:4);
+    var pages=Math.max(1,Math.ceil(list.length/ps));
+    if(state.page>=pages)state.page=pages-1;
+    if(act){$("ftitle").textContent=list.length+(list.length===1?" job found":" jobs found");$("fsub").textContent="Matching your search and filters"}
+    else if(state.all){$("ftitle").textContent="All jobs";$("fsub").textContent=jobs.length+" openings on the board"}
+    else{$("ftitle").textContent="Featured Jobs";$("fsub").textContent="Handpicked opportunities from trusted employers"}
+    if(!list.length){$("grid").innerHTML='<div class="empty"><h3>No jobs match yet</h3><p>Try a different category, or press Clear all.</p></div>';$("ffoot").innerHTML="";return}
+    $("grid").innerHTML=list.slice(state.page*ps,state.page*ps+ps).map(cardHtml).join("");
+    var left=state.all?'<button class="lk" type="button" data-all="0">← Back to featured</button>':'<button class="lk" type="button" data-all="1">View all jobs '+ic("arrow")+'</button>';
+    var pager=pages>1?'<div class="pg"><button type="button" data-pg="-1" aria-label="Previous page"'+(state.page===0?" disabled":"")+'>‹</button><span>'+(state.page+1)+' / '+pages+'</span><button type="button" data-pg="1" aria-label="Next page"'+(state.page>=pages-1?" disabled":"")+'>›</button></div>':"";
+    $("ffoot").innerHTML=left+pager;
+    $("ffoot").firstChild.style.display="inline-flex";$("ffoot").firstChild.style.alignItems="center";$("ffoot").firstChild.style.gap="8px";
+  }
+  function renderCompanies(){
+    var map={},order=[];
+    jobs.forEach(function(j){if(!map[j.company]){map[j.company]=0;order.push(j.company)}map[j.company]++});
+    $("cogrid").innerHTML=order.map(function(c){return '<div class="cocard"><div class="avatar" aria-hidden="true">'+esc(c.charAt(0).toUpperCase())+'</div><div class="t"><b>'+esc(c)+'</b><small>'+map[c]+(map[c]===1?" open job":" open jobs")+'</small></div><button class="btn small ghost" type="button" data-co="'+esc(c)+'">View jobs</button></div>'}).join("");
+  }
+
+  /* views */
+  var VIEWS=["home","companies","advice","employers","contact"];
+  function showView(id){
+    VIEWS.forEach(function(v){$("v-"+v).hidden=v!==id});
+    [].forEach.call(document.querySelectorAll("#links button"),function(b){if(b.dataset.view===id)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+    $("links").classList.remove("open");$("burger").setAttribute("aria-expanded","false");
+    window.scrollTo(0,0);
+    if(typeof syncVideos==="function")syncVideos();
+  }
+  function resetFilters(){
+    state={q:"",cat:"All categories",loc:"",f:{},all:false,page:0};
+    $("q").value="";$("loc").value="";$("cat").value="All categories";
+  }
+
+  /* modal */
+  var overlay=$("overlay"),mBody=$("mBody"),lastFocus=null;
+  function openModal(html){if(overlay.hidden)lastFocus=document.activeElement;mBody.innerHTML=html;overlay.hidden=false;document.body.style.overflow="hidden";$("mClose").focus()}
+  var pay={timer:null,tick:null,run:0};
+  function stopPay(){pay.run++;clearTimeout(pay.timer);clearInterval(pay.tick)}
+  function closeModal(){stopPay();overlay.hidden=true;document.body.style.overflow="";if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+  function detail(j){
+    var paid=j.fee>0,open=!paid||unlocked[j.id];
+    var h='<div class="mart">'+art(j,true)+'</div><h2 id="mTitle">'+esc(j.title)+'</h2><div class="co">'+esc(j.company)+'</div>'+
+      '<div class="meta"><span>'+ic("pin")+esc(j.loc)+'</span><span>'+ic("briefcase")+esc(j.type)+' · '+esc(j.mode)+'</span><span><b style="color:var(--pay)">'+esc(j.pay||"")+'</b></span></div><p>'+esc(j.desc)+'</p>';
+    if(open){
+      h+=j.apply?applyBlock(j):'<div class="apply"><p class="hint">Loading apply details…</p></div>';
+    }else{
+      h+='<div class="locked"><div class="fake"><div style="width:40%"></div><div style="width:85%"></div><div style="width:70%"></div><div style="width:55%"></div></div><div class="over"><span class="badge prem">'+ic("lock")+'Apply details locked</span><div class="price">'+kes(j.fee)+'</div><button class="btn" type="button" data-pay="'+j.id+'">Pay to unlock</button></div></div>';
+    }
+    return h;
+  }
+  function normPhone(v){
+    var d=String(v).replace(/\D/g,"");
+    if(/^0[71]\d{8}$/.test(d))d="254"+d.slice(1);else if(/^[71]\d{8}$/.test(d))d="254"+d;
+    return /^254[71]\d{8}$/.test(d)?d:"";
+  }
+  function showPhone(p){return "+"+p.slice(0,3)+" "+p.slice(3,6)+" "+p.slice(6,9)+" "+p.slice(9)}
+  function demoNote(){return MPESA.api?"":'<div class="notice">Demo mode: no prompt is sent and no money is taken. Connect your M-Pesa backend to go live.</div>'}
+  function head(j,title){return '<div class="mart">'+art(j,true)+'</div><h2 id="mTitle">'+title+'</h2><p class="co">'+esc(j.title)+' · '+esc(j.company)+'</p>'}
+  function checkout(j){
+    return head(j,"Pay with M-Pesa")+'<div class="price" style="margin-top:10px">'+kes(j.fee)+'</div><p class="hint">One-time fee. You get an M-Pesa receipt and the apply details unlock right after.</p>'+
+      '<div class="methods"><button class="method" type="button" aria-pressed="true"><b>M-Pesa</b><br><small>Prompt sent to your phone</small></button><button class="method" type="button" disabled aria-disabled="true"><b>Card</b><br><small>Coming soon</small></button></div>'+
+      '<div class="fld"><label for="phone">Safaricom number</label><input id="phone" inputmode="tel" placeholder="07XX XXX XXX" autocomplete="tel" aria-describedby="phoneErr"><div class="err" id="phoneErr" hidden></div></div>'+
+      '<div class="row" style="margin-top:14px"><button class="btn" id="payNow" type="button" data-job="'+j.id+'">Send M-Pesa prompt</button><button class="btn ghost" type="button" data-back="'+j.id+'">Back</button></div>'+demoNote();
+  }
+  function waiting(j,phone,secs){
+    return head(j,"Check your phone")+'<div class="spin" role="status" aria-label="Waiting for payment"></div><p>We sent an M-Pesa prompt to <b>'+esc(showPhone(phone))+'</b>. Enter your M-Pesa PIN to pay <b>'+kes(j.fee)+'</b> to SkyHire.</p><p class="hint">Waiting for confirmation… <span id="payLeft">'+secs+'</span>s</p>'+
+      '<div class="row" style="margin-top:12px"><button class="btn ghost" type="button" data-back="'+j.id+'">Cancel</button></div>'+demoNote();
+  }
+  function failed(j,r){
+    var timeout=r.status==="timeout";
+    return head(j,timeout?"No confirmation yet":"Payment not completed")+'<div class="badring">'+ic("x")+'</div>'+
+      '<p>'+esc(timeout?"We did not get a confirmation in time. If M-Pesa already took your money, do not pay again. Send your M-Pesa message to us from the Contact page and we will unlock the job.":(r.reason||"The payment did not go through. You were not charged."))+'</p>'+
+      '<div class="row" style="margin-top:12px"><button class="btn" type="button" data-pay="'+j.id+'">Try again</button><button class="btn ghost" type="button" data-back="'+j.id+'">Back</button></div>';
+  }
+  function api(method,path,body){
+    return fetch(MPESA.api+path,{method:method,headers:body?{"Content-Type":"application/json"}:undefined,body:body?JSON.stringify(body):undefined}).then(function(r){return r.json()});
+  }
+  function loadApply(j){
+    return api("GET","/api/jobs/"+encodeURIComponent(j.id)+"/contact?token="+encodeURIComponent(unlocked[j.id])).then(function(c){
+      if(c&&c.apply){j.apply=c.apply}else{delete unlocked[j.id];saveUnlocked();render()}
+      return j;
+    });
+  }
+  function finish(j,r){
+    if(r.status!=="paid"){openModal(failed(j,r));return}
+    unlocked[j.id]=r.unlockToken||"demo";saveUnlocked();render();
+    var show=function(){openModal(receipt(j,r));toast(r.demo?"Unlocked. Demo payment, nothing was charged.":"Payment received. Job unlocked.")};
+    if(MPESA.api&&r.unlockToken){loadApply(j).then(show,function(){show()})}else show();
+  }
+  function startPay(j,phone){
+    stopPay();var run=pay.run,t0=Date.now(),max=MPESA.timeoutMs;
+    openModal(waiting(j,phone,Math.ceil(max/1000)));
+    pay.tick=setInterval(function(){var el=$("payLeft");if(el)el.textContent=Math.max(0,Math.ceil((max-(Date.now()-t0))/1000))},1000);
+    function done(r){if(run!==pay.run)return;stopPay();finish(j,r)}
+    if(!MPESA.api){pay.timer=setTimeout(function(){done({status:"paid",demo:true,receipt:"DEMO"+Math.random().toString(36).slice(2,8).toUpperCase()})},3800);return}
+    api("POST","/api/mpesa/stkpush",{jobId:j.id,phone:phone}).then(function(r){
+      if(run!==pay.run)return;
+      if(r.status==="paid"){done(r);return}
+      if(!r.checkoutRequestId){done({status:"failed",reason:r.error||"We could not send the M-Pesa prompt. Check the number and try again."});return}
+      (function poll(){
+        if(run!==pay.run)return;
+        if(Date.now()-t0>max){done({status:"timeout"});return}
+        api("GET","/api/mpesa/status/"+encodeURIComponent(r.checkoutRequestId)).then(function(st){
+          if(run!==pay.run)return;
+          if(st.status==="paid"||st.status==="failed"){done(st);return}
+          pay.timer=setTimeout(poll,MPESA.pollMs);
+        },function(){pay.timer=setTimeout(poll,MPESA.pollMs)});
+      })();
+    },function(){done({status:"failed",reason:"We could not reach the payment server. Check your connection and try again."})});
+  }
+  function applyBlock(j){
+    var gm="https://mail.google.com/mail/?view=cm&fs=1&to="+encodeURIComponent(j.apply)+"&su="+encodeURIComponent("Application: "+j.title);
+    return '<div class="apply"><h3>How to apply</h3><p>Send your CV and a short cover note to:</p><div class="addr">'+esc(j.apply)+'</div><div class="row" style="margin-top:10px"><a class="btn small" target="_blank" rel="noopener" href="'+gm+'">Apply with Gmail</a><button class="btn small ghost" type="button" data-copy="'+esc(j.apply)+'">Copy email</button></div></div>';
+  }
+  function receipt(j,r){
+    r=r||{};
+    return head(j,"Payment received")+'<div class="okring">'+ic("check")+'</div>'+
+      '<div class="apply" style="margin-top:6px"><h3>M-Pesa receipt</h3><p>Code: <b>'+esc(r.receipt||"")+'</b><br>Amount: <b>'+kes(j.fee)+'</b>'+(r.demo?'<br><span class="hint">Demo payment. Nothing was charged.</span>':'')+'</p></div>'+applyBlock(j);
+  }
+
+  /* events */
+  document.addEventListener("click",function(e){
+    var t=e.target.closest("[data-act],[data-slide],[data-step],#hplay,[data-open],[data-view],[data-pg],[data-all],[data-chip],[data-clear],[data-pay],[data-back],[data-m],[data-copy],[data-co],#payNow,#mClose,#burger");
+    if(!t)return;var d=t.dataset;
+    if(d.act){
+      if(d.act==="search"){resetFilters();render();$("searchForm").scrollIntoView({behavior:"smooth",block:"center"});$("q").focus({preventScroll:true})}
+      else if(d.act==="post"){showView("employers")}
+      else if(d.act==="premium"){resetFilters();state.f.prem=true;render();$("grid").scrollIntoView({behavior:"smooth",block:"center"})}
+      else if(d.act==="safety"){showView("advice")}
+      return}
+    if(d.slide){go(+d.slide);return}
+    if(d.step){go(cur+(+d.step));return}
+    if(t.id==="hplay"){playing=!playing;syncPlayBtn();syncVideos();holdProg();return}
+    if(t.id==="burger"){var o=$("links").classList.toggle("open");t.setAttribute("aria-expanded",o?"true":"false");return}
+    if(t.id==="mClose"){closeModal();return}
+    if(d.view){showView(d.view);return}
+    if(d.pg){state.page+=+d.pg;render();return}
+    if(d.all!==undefined){state.all=d.all==="1";state.page=0;render();return}
+    if(d.chip){state.f[d.chip]=!state.f[d.chip];state.page=0;render();return}
+    if(d.clear){resetFilters();render();return}
+    if(d.co){resetFilters();state.q=d.co;$("q").value=d.co;showView("home");render();return}
+    if(d.open){var oj=jobById(d.open);openModal(detail(oj));if(MPESA.api&&oj.fee>0&&unlocked[oj.id]&&!oj.apply){loadApply(oj).then(function(){if(!overlay.hidden&&$("mTitle")&&$("mTitle").textContent===oj.title)openModal(detail(oj))},function(){})}return}
+    if(d.pay){stopPay();openModal(checkout(jobById(d.pay)));return}
+    if(d.back){stopPay();openModal(detail(jobById(d.back)));return}
+    if(t.id==="payNow"){
+      var ph=normPhone($("phone").value);
+      if(!ph){var er=$("phoneErr");er.textContent="Enter a Safaricom number such as 0712 345 678.";er.hidden=false;$("phone").focus();return}
+      startPay(jobById(d.job),ph);return}
+    if(d.copy){copy(d.copy);return}
+  });
+  document.addEventListener("keydown",function(e){
+    if(e.key==="Escape"&&!overlay.hidden){closeModal();return}
+    if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches("[data-open]")){e.preventDefault();e.target.click()}
+  });
+  overlay.addEventListener("mousedown",function(e){if(e.target===overlay)closeModal()});
+
+  $("q").addEventListener("input",function(e){state.q=e.target.value;state.page=0;render()});
+  $("loc").addEventListener("input",function(e){state.loc=e.target.value;state.page=0;render()});
+  $("cat").addEventListener("change",function(e){state.cat=e.target.value;state.page=0;render()});
+  $("searchForm").addEventListener("submit",function(e){e.preventDefault();state.page=0;render()});
+  $("pPaid").addEventListener("change",function(e){$("feeWrap").hidden=!e.target.checked});
+  $("postForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    var paid=$("pPaid").checked,fee=paid?Math.max(50,parseInt($("pFee").value,10)||500):0;
+    jobs.unshift({id:Date.now(),title:$("pTitle").value.trim(),company:$("pCompany").value.trim(),cat:$("pCat").value,loc:$("pLoc").value.trim(),type:$("pType").value,mode:$("pMode").value,level:"Mid",high:false,pay:$("pPay").value.trim(),posted:"Just now",fee:fee,apply:$("pApply").value.trim(),desc:$("pDesc").value.trim(),photo:pendingPhoto});
+    pendingPhoto="";$("photoPrev").classList.remove("on");
+    e.target.reset();$("feeWrap").hidden=true;
+    resetFilters();renderCompanies();showView("home");render();toast("Job added at the top of the board");
+  });
+
+  /* helpers */
+  var tt;function toast(m){var el=$("toast");el.textContent=m;el.classList.add("show");clearTimeout(tt);tt=setTimeout(function(){el.classList.remove("show")},2600)}
+  function fallbackCopy(text){var ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}document.body.removeChild(ta)}
+  function copy(text){
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){toast("Copied")},function(){fallbackCopy(text);toast("Copied")})}
+    else{fallbackCopy(text);toast("Copied")}
+  }
+  /* ---------- hero carousel ---------- */
+  var rail=$("rail"),slides=[].slice.call(rail.querySelectorAll(".slide")),dotsEl=$("dots"),cur=0,hover=false;
+  var playing=!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  dotsEl.innerHTML=slides.map(function(_,i){return '<button class="dot" type="button" data-slide="'+i+'" aria-label="Go to slide '+(i+1)+'"></button>'}).join("");
+  function setCur(i){cur=i;[].forEach.call(dotsEl.children,function(d,k){d.setAttribute("aria-current",k===i?"true":"false")});$("hcount").textContent=(i+1)+" / "+slides.length;restartProg()}
+  function restartProg(){var b=$("hprog");b.classList.remove("run");void b.offsetWidth;b.classList.add("run")}
+  function holdProg(){hero.classList.toggle("hold",hover||!playing)}
+  function go(i){i=(i+slides.length)%slides.length;rail.scrollTo({left:i*rail.clientWidth,behavior:"smooth"})}
+  function syncPlayBtn(){var b=$("hplay");b.setAttribute("aria-label",playing?"Pause videos":"Play videos");b.innerHTML=ic(playing?"pause":"play")}
+  function syncVideos(){
+    slides.forEach(function(sl,k){
+      var v=sl.querySelector("video"),st=sl.querySelector(".still");if(!v)return;
+      var on=k===cur&&playing&&!document.hidden&&!$("v-home").hidden;
+      if(on){var p=v.play();if(p&&p.then)p.then(function(){if(st)st.style.visibility="hidden"},function(){});}
+      else v.pause();
+    });
+  }
+  rail.addEventListener("scroll",function(){var i=Math.round(rail.scrollLeft/rail.clientWidth);if(i!==cur){setCur(i);syncVideos()}},{passive:true});
+  rail.addEventListener("keydown",function(e){if(e.key==="ArrowRight"){e.preventDefault();go(cur+1)}else if(e.key==="ArrowLeft"){e.preventDefault();go(cur-1)}});
+  var hero=$("hero");
+  hero.addEventListener("mouseenter",function(){hover=true;holdProg()});hero.addEventListener("mouseleave",function(){hover=false;holdProg()});
+  hero.addEventListener("focusin",function(){hover=true;holdProg()});hero.addEventListener("focusout",function(){hover=false;holdProg()});
+  $("hprog").addEventListener("animationend",function(){go(cur+1)});
+  document.addEventListener("visibilitychange",syncVideos);
+  window.addEventListener("resize",function(){rail.scrollLeft=cur*rail.clientWidth});
+  setCur(0);syncPlayBtn();syncVideos();holdProg();
+
+  /* ---------- optional job photo upload ---------- */
+  var pendingPhoto="";
+  $("pPhoto").addEventListener("change",function(e){
+    var f=e.target.files&&e.target.files[0],prev=$("photoPrev");
+    pendingPhoto="";prev.classList.remove("on");
+    if(!f)return;
+    if(f.type.indexOf("image/")!==0){toast("Choose an image file");e.target.value="";return}
+    var fr=new FileReader();
+    fr.onload=function(){
+      var im=new Image();
+      im.onload=function(){
+        var mw=640,sc=Math.min(1,mw/im.width),c=document.createElement("canvas");
+        c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);
+        c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+        pendingPhoto=c.toDataURL("image/jpeg",0.8);prev.src=pendingPhoto;prev.classList.add("on");
+      };
+      im.onerror=function(){toast("That image could not be read")};
+      im.src=fr.result;
+    };
+    fr.readAsDataURL(f);
+  });
+
+  renderCompanies();render();
+  var rt;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(render,120)});
+})();
+</script>
+
+</body></html>

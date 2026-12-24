@@ -1,0 +1,52 @@
+# Render Blueprint: creates the website (free static site) and the M-Pesa backend (needs a paid instance + disk).
+services:
+  # ---------- M-Pesa backend ----------
+  - type: web
+    name: skyhire-mpesa
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    # A disk needs a paid instance, so this uses the smallest paid plan. Frankfurt is the closest region to East Africa.
+    plan: starter
+    region: frankfurt
+    disk:
+      name: skyhire-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATA_DIR
+        value: /var/data
+      - key: MPESA_ENV
+        value: sandbox            # change to production when you go live
+      - key: TRANSACTION_TYPE
+        value: CustomerPayBillOnline   # CustomerBuyGoodsOnline for a Till (then also add PARTY_B)
+      - key: SHORTCODE
+        value: "174379"           # sandbox test shortcode; use your Paybill/Till when live
+      - key: CONSUMER_KEY
+        sync: false               # Render asks you for this value
+      - key: CONSUMER_SECRET
+        sync: false
+      - key: PASSKEY
+        sync: false
+      - key: ALLOWED_ORIGIN
+        sync: false               # your website address, e.g. https://skyhire-site.onrender.com
+      - key: CALLBACK_KEY
+        generateValue: true       # random, made for you
+      - key: UNLOCK_SECRET
+        generateValue: true
+
+  # ---------- Website ----------
+  - type: web
+    name: skyhire-site
+    runtime: static
+    rootDir: site
+    buildCommand: echo "Nothing to build"
+    staticPublishPath: .
+    headers:
+      - path: /media/*
+        name: Cache-Control
+        value: public, max-age=86400

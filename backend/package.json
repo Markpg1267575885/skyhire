@@ -1,0 +1,9 @@
+{
+  "name": "skyhire-mpesa",
+  "version": "1.0.0",
+  "description": "M-Pesa (Safaricom Daraja) STK push backend for SkyHire paid job unlocks",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "test": "node test.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "cors": "^2.8.5", "dotenv": "^16.4.5", "express": "^4.19.2" }
+}

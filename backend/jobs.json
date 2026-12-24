@@ -1,0 +1,6 @@
+{
+  "4":  { "title": "Hotel Receptionist",    "fee": 1000, "apply": "apply@gulfhorizon.example" },
+  "7":  { "title": "Ground Handling Agent", "fee": 1500, "apply": "jobs@jetline.example" },
+  "11": { "title": "Live-in Nanny",         "fee": 1500, "apply": "apply@maplecare.example" },
+  "13": { "title": "Data Analyst",          "fee": 500,  "apply": "people@kilele.example" }
+}
