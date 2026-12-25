@@ -29,12 +29,43 @@ const path = require('path');
   const app = require('./server.js');
   const srv = await new Promise(r => { const s = app.listen(0, () => r(s)); });
   const B = 'http://127.0.0.1:' + srv.address().port;
-  const call = async (m, p, body) => { const r = await fetch(B + p, { method: m, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }); return { s: r.status, j: await r.json() }; };
+  let auth = '';
+  const call = async (m, p, body) => { const r = await fetch(B + p, { method: m, headers: Object.assign({ 'Content-Type': 'application/json' }, auth ? { Authorization: 'Bearer ' + auth } : {}), body: body ? JSON.stringify(body) : undefined }); return { s: r.status, j: await r.json() }; };
   const cb = (id, code, items, k) => call('POST', '/api/mpesa/callback?k=' + (k || 'cbsecret'), { Body: { stkCallback: { MerchantRequestID: 'm', CheckoutRequestID: id, ResultCode: code, ResultDesc: 'x', CallbackMetadata: items ? { Item: items } : undefined } } });
   let n = 0; const ok = m => console.log('  ok ' + (++n) + '. ' + m);
 
+  /* accounts */
+  let r = await call('POST', '/api/mpesa/stkpush', { jobId: 4, phone: '0712345678' });
+  assert.strictEqual(r.s, 401); ok('paying needs a login');
+  r = await call('GET', '/api/jobs/1/contact');
+  assert.strictEqual(r.s, 401); ok('apply details need a login, even for free jobs');
+  r = await call('POST', '/api/auth/register', { name: 'A', email: 'bad', password: 'short' });
+  assert.strictEqual(r.s, 400); ok('registration rejects bad details');
+  r = await call('POST', '/api/auth/register', { name: 'Test User', email: 'Test@Example.com', password: 'correct horse' });
+  assert.strictEqual(r.s, 200); assert(r.j.token); assert.strictEqual(r.j.user.email, 'test@example.com'); const regToken = r.j.token;
+  ok('registers an account (email lower-cased)');
+  r = await call('POST', '/api/auth/register', { name: 'Test User', email: 'test@example.com', password: 'another one' });
+  assert.strictEqual(r.s, 409); ok('the same email cannot register twice');
+  r = await call('POST', '/api/auth/login', { email: 'test@example.com', password: 'wrong password' });
+  assert.strictEqual(r.s, 401); ok('wrong password is refused');
+  r = await call('POST', '/api/auth/login', { email: 'nobody@example.com', password: 'whatever12' });
+  assert.strictEqual(r.s, 401); assert.strictEqual(r.j.error, 'Wrong email or password.'); ok('unknown email gets the same message');
+  r = await call('POST', '/api/auth/login', { email: 'test@example.com', password: 'correct horse' });
+  assert.strictEqual(r.s, 200); auth = r.j.token; ok('logs in with the right password');
+  await new Promise(x => setTimeout(x, 250));
+  const saved = fs.readFileSync(path.join(tmp, 'users.json'), 'utf8');
+  assert(!saved.includes('correct horse') && /"hash"/.test(saved)); ok('only a password hash is stored, never the password');
+  r = await call('GET', '/api/auth/me');
+  assert.strictEqual(r.j.user.name, 'Test User'); ok('session token identifies the user');
+  const bad = auth; auth = auth.slice(0, -2) + 'xx';
+  r = await call('GET', '/api/auth/me'); assert.strictEqual(r.s, 401); auth = bad; ok('a tampered session token is refused');
+  r = await call('GET', '/api/jobs/1/contact');
+  assert.strictEqual(r.j.apply, 'crew@savannaair.example'); ok('a logged-in visitor gets a free job\'s apply email');
+  r = await call('GET', '/api/jobs/4/contact');
+  assert.strictEqual(r.s, 403); ok('a premium job stays locked without payment, even when logged in');
+
   /* validation */
-  let r = await call('POST', '/api/mpesa/stkpush', { jobId: 4, phone: '12345' });
+  r = await call('POST', '/api/mpesa/stkpush', { jobId: 4, phone: '12345' });
   assert.strictEqual(r.s, 400); ok('rejects a bad phone number');
   r = await call('POST', '/api/mpesa/stkpush', { jobId: 999, phone: '0712345678' });
   assert.strictEqual(r.s, 404); ok('rejects an unknown or free job');

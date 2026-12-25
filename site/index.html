@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="config.js"></script><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
 <title>SkyHire Jobs</title>
-<meta name="claude:search" content="A job board in the style of a modern careers site with a swipeable video banner at the top and a picture on every job: navy top bar, search by title, category and location, filter chips, featured job cards marked Free to apply or Premium, and a Post a job card. Premium jobs unlock after a checkout step. Tabs for companies, career advice, employers and contact with Gmail, Facebook and WhatsApp links. A faint plane drifts across the sky background. Works on desktop and phone.">
+<meta name="claude:search" content="A job board in the style of a modern careers site with a swipeable video banner at the top and a picture on every job: navy top bar, search by title, category and location, filter chips, featured job cards marked Free to apply or Premium, and a Post a job card. Anyone can browse and search, but applying, paying to unlock a premium job and posting a job need a free account (register or log in). Premium jobs unlock after a checkout step. Tabs for companies, career advice, employers and contact with Gmail, Facebook and WhatsApp links. A faint plane drifts across the sky background. Works on desktop and phone.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
 <style>
@@ -333,6 +333,25 @@ footer .logo svg{fill:var(--ink)}
   .fcol button{font-size:.8rem}
   .fcol h4{font-size:.78rem}
 }
+
+/* Accounts */
+.acct{display:flex;align-items:center;gap:8px;margin-left:auto}
+.acct .btn{padding:8px 14px;font-size:.9rem}
+.btn.navghost{background:transparent;color:var(--nav-ink);border:1px solid rgba(255,255,255,.4)}
+.btn.navghost:hover{filter:none;background:rgba(255,255,255,.12)}
+.who{display:inline-flex;align-items:center;gap:8px;color:var(--nav-ink);font-weight:600;font-size:.9rem;min-width:0;max-width:140px}
+.who i{flex:none;width:30px;height:30px;border-radius:50%;background:var(--nav-accent);color:#0b2447;display:grid;place-items:center;font-style:normal;font-weight:800}
+.who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs{display:flex;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;margin:14px 0}
+.tabs button{flex:1;border:0;border-radius:8px;background:none;color:var(--muted);font-weight:700;padding:9px}
+.tabs button[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.authform{display:grid;gap:12px}
+.gate{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:22px;max-width:560px}
+.gate h3{font-size:1.2rem;margin-bottom:6px}
+.gate p{color:var(--muted);margin-bottom:14px}
+.gatebox p{color:var(--muted)}
+@media (max-width:760px){.acct{margin-left:auto}}
+@media (max-width:560px){.acct .signup{display:none}.who span{display:none}.nav .in{gap:10px}}
 </style>
 
 <div class="sky" aria-hidden="true">
@@ -387,6 +406,7 @@ footer .logo svg{fill:var(--ink)}
       <button type="button" data-view="advice">Career Advice</button>
       <button type="button" data-view="employers">For Employers</button>
     </nav>
+    <div class="acct" id="acct"></div>
     <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
   </div>
 </header>
@@ -478,7 +498,8 @@ footer .logo svg{fill:var(--ink)}
   <!-- EMPLOYERS -->
   <div class="in view" id="v-employers" hidden>
     <section class="viewhead"><h1>Post a job</h1><p>Add a listing in a minute. Free listings are open to everyone. Premium listings ask applicants for a fee to unlock the apply details.</p></section>
-    <div class="two">
+    <div class="gate" id="postGate" hidden><h3>Log in to post a job</h3><p>Anyone can browse and search the board. To post a job you need a free account, so every listing comes from someone we can reach.</p><div class="row"><button class="btn" type="button" data-auth="register" data-after="post">Create account</button><button class="btn ghost" type="button" data-auth="login" data-after="post">Log in</button></div></div>
+    <div class="two" id="postWrap" hidden>
       <form class="form" id="postForm">
         <div class="fld"><label for="pTitle">Job title</label><input id="pTitle" required placeholder="e.g. Ground handling agent"></div>
         <div class="fld"><label for="pCompany">Company</label><input id="pCompany" required placeholder="Company name"></div>
@@ -586,11 +607,102 @@ footer .logo svg{fill:var(--ink)}
     ["hybrid","hybrid","Hybrid",function(j){return j.mode==="Hybrid"}],
     ["high","coin","High salary",function(j){return !!j.high}]
   ];
-  if(MPESA.api){jobs.forEach(function(j){if(j.fee>0)j.apply=""})}
+  if(MPESA.api){jobs.forEach(function(j){j.srv=true;j.apply=""})}
   var state={q:"",cat:"All categories",loc:"",f:{},all:false,page:0};
   var unlocked={};
   try{var s=localStorage.getItem("skyhire-unlocked");if(s)unlocked=JSON.parse(s)||{}}catch(e){}
   function saveUnlocked(){try{localStorage.setItem("skyhire-unlocked",JSON.stringify(unlocked))}catch(e){}}
+  /* accounts. Live mode talks to the backend. Demo mode keeps accounts on this device only. */
+  var user=null,afterLogin=null,SESS_KEY=MPESA.api?"skyhire-session":"skyhire-demo-session";
+  try{var ss=localStorage.getItem(SESS_KEY);if(ss)user=JSON.parse(ss)}catch(e){}
+  function saveSess(){try{if(user)localStorage.setItem(SESS_KEY,JSON.stringify(user));else localStorage.removeItem(SESS_KEY)}catch(e){}}
+  function hex(buf){return [].map.call(new Uint8Array(buf),function(x){return("0"+x.toString(16)).slice(-2)}).join("")}
+  function pbk(pw,salt){
+    if(!(window.crypto&&crypto.subtle))return Promise.reject(new Error("This browser cannot create accounts. Try Chrome."));
+    var enc=new TextEncoder();
+    return crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveBits"]).then(function(k){
+      return crypto.subtle.deriveBits({name:"PBKDF2",salt:enc.encode(salt),iterations:100000,hash:"SHA-256"},k,256)}).then(hex);
+  }
+  function demoUsers(){try{return JSON.parse(localStorage.getItem("skyhire-demo-users")||"{}")}catch(e){return{}}}
+  function demoAuth(mode,name,email,pw){
+    var us=demoUsers();
+    if(mode==="register"){
+      if(us[email])return Promise.reject(new Error("That email already has an account. Log in instead."));
+      if(!(window.crypto&&crypto.getRandomValues))return Promise.reject(new Error("This browser cannot create accounts. Try Chrome."));
+      var salt=hex(crypto.getRandomValues(new Uint8Array(16)));
+      return pbk(pw,salt).then(function(h){
+        us[email]={name:name,salt:salt,hash:h};
+        try{localStorage.setItem("skyhire-demo-users",JSON.stringify(us))}catch(e){throw new Error("Your browser blocked saving the account.")}
+        return{name:name,email:email};
+      });
+    }
+    var u=us[email];
+    if(!u)return Promise.reject(new Error("Wrong email or password."));
+    return pbk(pw,u.salt).then(function(h){if(h!==u.hash)throw new Error("Wrong email or password.");return{name:u.name,email:email}});
+  }
+  function liveAuth(mode,name,email,pw){
+    return fetch(MPESA.api+"/api/auth/"+mode,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(mode==="register"?{name:name,email:email,password:pw}:{email:email,password:pw})}).then(function(r){
+      return r.json().then(function(j){if(!r.ok||!j.token)throw new Error(j.error||"Could not sign you in.");return{name:j.user.name,email:j.user.email,token:j.token}});
+    },function(){throw new Error("Could not reach the server. Check your connection.")});
+  }
+  function authView(mode,note){
+    var reg=mode==="register";
+    return '<h2 id="mTitle">'+(reg?"Create your account":"Log in")+'</h2><p class="hint" style="margin-top:4px">'+esc(note||"Browsing is free. You need an account to apply for a job or post one.")+'</p>'+
+      '<div class="tabs" role="tablist"><button type="button" role="tab" data-auth="login" aria-selected="'+(!reg)+'">Log in</button><button type="button" role="tab" data-auth="register" aria-selected="'+reg+'">Sign up</button></div>'+
+      '<form class="authform" id="authForm" data-mode="'+mode+'" novalidate>'+
+      (reg?'<div class="fld"><label for="aName">Full name</label><input id="aName" autocomplete="name" placeholder="Your name"></div>':'')+
+      '<div class="fld"><label for="aEmail">Email</label><input id="aEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@gmail.com"></div>'+
+      '<div class="fld"><label for="aPass">Password</label><input id="aPass" type="password" autocomplete="'+(reg?"new-password":"current-password")+'">'+(reg?'<span class="hint">At least 8 characters.</span>':'')+'</div>'+
+      '<div class="err" id="authErr" role="alert" hidden></div>'+
+      '<button class="btn wide" id="authGo" type="submit">'+(reg?"Create account":"Log in")+'</button></form>'+
+      (MPESA.api?"":'<div class="notice">Demo mode: accounts are kept on this device only. They become shared, real accounts once the backend is connected.</div>');
+  }
+  function openAuth(mode,after,note){
+    if(after!==undefined)afterLogin=after||null;
+    openModal(authView(mode,note));
+    var f=$(mode==="register"?"aName":"aEmail");if(f)f.focus();
+  }
+  function authErr(m){var el=$("authErr");el.textContent=m;el.hidden=false}
+  function submitAuth(mode){
+    var reg=mode==="register",name=reg?$("aName").value.trim():"",email=$("aEmail").value.trim().toLowerCase(),pw=$("aPass").value;
+    if(reg&&name.length<2){authErr("Enter your name.");return}
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){authErr("Enter a valid email address.");return}
+    if(!pw){authErr("Enter your password.");return}
+    if(reg&&pw.length<8){authErr("Use a password of at least 8 characters.");return}
+    var btn=$("authGo");btn.disabled=true;$("authErr").hidden=true;
+    (MPESA.api?liveAuth(mode,name,email,pw):demoAuth(mode,name,email,pw)).then(signedIn,function(err){btn.disabled=false;authErr(err&&err.message?err.message:"Something went wrong. Try again.")});
+  }
+  function signedIn(u){
+    var a=afterLogin;user=u;saveSess();syncAuth();closeModal();
+    toast("Welcome, "+u.name.split(" ")[0]);
+    if(!a)return;
+    if(a==="post"){showView("employers");return}
+    var m=/^(open|pay):(.+)$/.exec(a),j=m&&jobById(m[2]);if(!j)return;
+    if(m[1]==="open"){openModal(detail(j));ensureApply(j)}
+    else if(j.fee>0&&!unlocked[j.id]){openModal(checkout(j))}
+    else{openModal(detail(j));ensureApply(j)}
+  }
+  function logout(silent){
+    user=null;saveSess();
+    if(MPESA.api)jobs.forEach(function(j){if(j.srv)j.apply=""});
+    syncAuth();if(!silent)toast("Logged out");
+  }
+  function sessionExpired(){
+    if(!user)return;
+    stopPay();logout(true);openAuth("login",afterLogin,"Your session ended. Log in again to continue.");
+  }
+  function syncAuth(){
+    $("acct").innerHTML=user
+      ?'<span class="who" title="'+esc(user.email)+'"><i>'+esc(user.name.charAt(0).toUpperCase())+'</i><span>'+esc(user.name.split(" ")[0])+'</span></span><button class="btn small navghost" type="button" data-auth="logout">Log out</button>'
+      :'<button class="btn small navghost" type="button" data-auth="login" data-after="">Log in</button><button class="btn small signup" type="button" data-auth="register" data-after="">Sign up</button>';
+    $("postGate").hidden=!!user;$("postWrap").hidden=!user;
+  }
+  function ensureApply(j){
+    if(!MPESA.api||!user||j.apply||!j.srv)return;
+    if(j.fee>0&&!unlocked[j.id])return;
+    loadApply(j).then(function(){if(!overlay.hidden&&$("mTitle")&&$("mTitle").textContent===j.title)openModal(detail(j))},function(){});
+  }
+
   var $=function(id){return document.getElementById(id)};
   function esc(t){return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
   function ic(n,c){return '<svg class="ic'+(c?" "+c:"")+'" aria-hidden="true"><use href="#i-'+n+'"/></svg>'}
@@ -692,15 +804,18 @@ footer .logo svg{fill:var(--ink)}
   function openModal(html){if(overlay.hidden)lastFocus=document.activeElement;mBody.innerHTML=html;overlay.hidden=false;document.body.style.overflow="hidden";$("mClose").focus()}
   var pay={timer:null,tick:null,run:0};
   function stopPay(){pay.run++;clearTimeout(pay.timer);clearInterval(pay.tick)}
-  function closeModal(){stopPay();overlay.hidden=true;document.body.style.overflow="";if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+  function closeModal(){stopPay();afterLogin=null;overlay.hidden=true;document.body.style.overflow="";if(lastFocus&&lastFocus.focus)lastFocus.focus()}
   function detail(j){
     var paid=j.fee>0,open=!paid||unlocked[j.id];
     var h='<div class="mart">'+art(j,true)+'</div><h2 id="mTitle">'+esc(j.title)+'</h2><div class="co">'+esc(j.company)+'</div>'+
       '<div class="meta"><span>'+ic("pin")+esc(j.loc)+'</span><span>'+ic("briefcase")+esc(j.type)+' · '+esc(j.mode)+'</span><span><b style="color:var(--pay)">'+esc(j.pay||"")+'</b></span></div><p>'+esc(j.desc)+'</p>';
-    if(open){
+    if(!user&&!paid){
+      h+='<div class="apply gatebox"><h3>Log in to apply</h3><p>Create a free account or log in to see how to apply for this job.</p><div class="row"><button class="btn small" type="button" data-auth="register" data-after="open:'+j.id+'">Create account</button><button class="btn small ghost" type="button" data-auth="login" data-after="open:'+j.id+'">Log in</button></div></div>';
+    }else if(open&&user){
       h+=j.apply?applyBlock(j):'<div class="apply"><p class="hint">Loading apply details…</p></div>';
     }else{
-      h+='<div class="locked"><div class="fake"><div style="width:40%"></div><div style="width:85%"></div><div style="width:70%"></div><div style="width:55%"></div></div><div class="over"><span class="badge prem">'+ic("lock")+'Apply details locked</span><div class="price">'+kes(j.fee)+'</div><button class="btn" type="button" data-pay="'+j.id+'">Pay to unlock</button></div></div>';
+      h+='<div class="locked"><div class="fake"><div style="width:40%"></div><div style="width:85%"></div><div style="width:70%"></div><div style="width:55%"></div></div><div class="over"><span class="badge prem">'+ic("lock")+'Apply details locked</span><div class="price">'+kes(j.fee)+'</div>'+
+        (user?'<button class="btn" type="button" data-pay="'+j.id+'">Pay to unlock</button>':'<button class="btn" type="button" data-auth="login" data-after="pay:'+j.id+'">Log in to unlock</button><span class="hint">New here? <button class="lk under" type="button" data-auth="register" data-after="pay:'+j.id+'" style="padding:0;font-size:inherit">Create an account</button></span>')+'</div></div>';
     }
     return h;
   }
@@ -729,11 +844,12 @@ footer .logo svg{fill:var(--ink)}
       '<div class="row" style="margin-top:12px"><button class="btn" type="button" data-pay="'+j.id+'">Try again</button><button class="btn ghost" type="button" data-back="'+j.id+'">Back</button></div>';
   }
   function api(method,path,body){
-    return fetch(MPESA.api+path,{method:method,headers:body?{"Content-Type":"application/json"}:undefined,body:body?JSON.stringify(body):undefined}).then(function(r){return r.json()});
+    var h={};if(body)h["Content-Type"]="application/json";if(user&&user.token)h.Authorization="Bearer "+user.token;
+    return fetch(MPESA.api+path,{method:method,headers:h,body:body?JSON.stringify(body):undefined}).then(function(r){if(r.status===401)sessionExpired();return r.json()});
   }
   function loadApply(j){
-    return api("GET","/api/jobs/"+encodeURIComponent(j.id)+"/contact?token="+encodeURIComponent(unlocked[j.id])).then(function(c){
-      if(c&&c.apply){j.apply=c.apply}else{delete unlocked[j.id];saveUnlocked();render()}
+    return api("GET","/api/jobs/"+encodeURIComponent(j.id)+"/contact"+(unlocked[j.id]?"?token="+encodeURIComponent(unlocked[j.id]):"")).then(function(c){
+      if(c&&c.apply){j.apply=c.apply}else if(j.fee>0&&unlocked[j.id]){delete unlocked[j.id];saveUnlocked();render()}
       return j;
     });
   }
@@ -776,7 +892,7 @@ footer .logo svg{fill:var(--ink)}
 
   /* events */
   document.addEventListener("click",function(e){
-    var t=e.target.closest("[data-act],[data-slide],[data-step],#hplay,[data-open],[data-view],[data-pg],[data-all],[data-chip],[data-clear],[data-pay],[data-back],[data-m],[data-copy],[data-co],#payNow,#mClose,#burger");
+    var t=e.target.closest("[data-act],[data-slide],[data-step],#hplay,[data-open],[data-view],[data-pg],[data-all],[data-chip],[data-clear],[data-pay],[data-back],[data-m],[data-copy],[data-co],[data-auth],#payNow,#mClose,#burger");
     if(!t)return;var d=t.dataset;
     if(d.act){
       if(d.act==="search"){resetFilters();render();$("searchForm").scrollIntoView({behavior:"smooth",block:"center"});$("q").focus({preventScroll:true})}
@@ -784,6 +900,9 @@ footer .logo svg{fill:var(--ink)}
       else if(d.act==="premium"){resetFilters();state.f.prem=true;render();$("grid").scrollIntoView({behavior:"smooth",block:"center"})}
       else if(d.act==="safety"){showView("advice")}
       return}
+    if(d.auth){
+      if(d.auth==="logout"){logout();return}
+      openAuth(d.auth,d.after);return}
     if(d.slide){go(+d.slide);return}
     if(d.step){go(cur+(+d.step));return}
     if(t.id==="hplay"){playing=!playing;syncPlayBtn();syncVideos();holdProg();return}
@@ -795,8 +914,8 @@ footer .logo svg{fill:var(--ink)}
     if(d.chip){state.f[d.chip]=!state.f[d.chip];state.page=0;render();return}
     if(d.clear){resetFilters();render();return}
     if(d.co){resetFilters();state.q=d.co;$("q").value=d.co;showView("home");render();return}
-    if(d.open){var oj=jobById(d.open);openModal(detail(oj));if(MPESA.api&&oj.fee>0&&unlocked[oj.id]&&!oj.apply){loadApply(oj).then(function(){if(!overlay.hidden&&$("mTitle")&&$("mTitle").textContent===oj.title)openModal(detail(oj))},function(){})}return}
-    if(d.pay){stopPay();openModal(checkout(jobById(d.pay)));return}
+    if(d.open){var oj=jobById(d.open);openModal(detail(oj));ensureApply(oj);return}
+    if(d.pay){if(!user){openAuth("login","pay:"+d.pay);return}stopPay();openModal(checkout(jobById(d.pay)));return}
     if(d.back){stopPay();openModal(detail(jobById(d.back)));return}
     if(t.id==="payNow"){
       var ph=normPhone($("phone").value);
@@ -815,8 +934,10 @@ footer .logo svg{fill:var(--ink)}
   $("cat").addEventListener("change",function(e){state.cat=e.target.value;state.page=0;render()});
   $("searchForm").addEventListener("submit",function(e){e.preventDefault();state.page=0;render()});
   $("pPaid").addEventListener("change",function(e){$("feeWrap").hidden=!e.target.checked});
+  document.addEventListener("submit",function(e){if(e.target.id==="authForm"){e.preventDefault();submitAuth(e.target.dataset.mode)}});
   $("postForm").addEventListener("submit",function(e){
     e.preventDefault();
+    if(!user){openAuth("login","post");return}
     var paid=$("pPaid").checked,fee=paid?Math.max(50,parseInt($("pFee").value,10)||500):0;
     jobs.unshift({id:Date.now(),title:$("pTitle").value.trim(),company:$("pCompany").value.trim(),cat:$("pCat").value,loc:$("pLoc").value.trim(),type:$("pType").value,mode:$("pMode").value,level:"Mid",high:false,pay:$("pPay").value.trim(),posted:"Just now",fee:fee,apply:$("pApply").value.trim(),desc:$("pDesc").value.trim(),photo:pendingPhoto});
     pendingPhoto="";$("photoPrev").classList.remove("on");
@@ -880,7 +1001,7 @@ footer .logo svg{fill:var(--ink)}
     fr.readAsDataURL(f);
   });
 
-  renderCompanies();render();
+  syncAuth();renderCompanies();render();
   var rt;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(render,120)});
 })();
 </script>

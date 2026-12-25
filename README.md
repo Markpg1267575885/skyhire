@@ -66,3 +66,11 @@ cd backend
 npm install
 npm test
 ```
+
+## Accounts
+
+Anyone can browse and search. Applying for a job, paying to unlock a premium job and posting a job all need a free account.
+
+- Without the backend, accounts are kept in the visitor's own browser (demo mode) and the apply emails are in the page.
+- With the backend connected (`SKYHIRE_API` set in `site/config.js`), accounts are real: passwords are hashed with scrypt, sessions are signed, and the server only gives out apply emails and M-Pesa prompts to logged-in visitors. Users are saved in `/var/data/users.json` on the disk, so back it up.
+- `AUTH_SECRET` is optional. If you leave it out, `UNLOCK_SECRET` signs the sessions. Changing either logs everyone out.

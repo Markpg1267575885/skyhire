@@ -1,6 +1,15 @@
 {
-  "4":  { "title": "Hotel Receptionist",    "fee": 1000, "apply": "apply@gulfhorizon.example" },
-  "7":  { "title": "Ground Handling Agent", "fee": 1500, "apply": "jobs@jetline.example" },
-  "11": { "title": "Live-in Nanny",         "fee": 1500, "apply": "apply@maplecare.example" },
-  "13": { "title": "Data Analyst",          "fee": 500,  "apply": "people@kilele.example" }
+  "1": {"title": "Cabin Crew", "fee": 0, "apply": "crew@savannaair.example"},
+  "2": {"title": "Frontend Developer", "fee": 0, "apply": "talent@pesalabs.example"},
+  "3": {"title": "Registered Nurse", "fee": 0, "apply": "hr@lakeview.example"},
+  "4": {"title": "Hotel Receptionist", "fee": 1000, "apply": "apply@gulfhorizon.example"},
+  "5": {"title": "Primary School Teacher", "fee": 0, "apply": "head@brightsteps.example"},
+  "6": {"title": "Site Electrician", "fee": 0, "apply": "sites@kijani.example"},
+  "7": {"title": "Ground Handling Agent", "fee": 1500, "apply": "jobs@jetline.example"},
+  "8": {"title": "Accounts Assistant", "fee": 0, "apply": "finance@marafoods.example"},
+  "9": {"title": "Delivery Driver", "fee": 0, "apply": "drivers@swiftcargo.example"},
+  "10": {"title": "Social Media Manager", "fee": 0, "apply": "hello@rafikibrands.example"},
+  "11": {"title": "Live-in Nanny", "fee": 1500, "apply": "apply@maplecare.example"},
+  "12": {"title": "Aircraft Maintenance Technician", "fee": 0, "apply": "engineering@riftvalley.example"},
+  "13": {"title": "Data Analyst", "fee": 500, "apply": "people@kilele.example"}
 }

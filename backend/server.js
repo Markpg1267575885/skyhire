@@ -1,9 +1,12 @@
 /* SkyHire M-Pesa backend: Safaricom Daraja STK push for paid job unlocks.
  * Endpoints
- *   POST /api/mpesa/stkpush        { jobId, phone }  -> { checkoutRequestId } | { status:"paid", ... }
+ *   POST /api/auth/register        { name, email, password } -> { token, user }
+ *   POST /api/auth/login           { email, password }       -> { token, user }
+ *   GET  /api/auth/me              (Bearer token)            -> { user }
+ *   POST /api/mpesa/stkpush        { jobId, phone }  -> { checkoutRequestId } | { status:"paid", ... }   (login required)
  *   POST /api/mpesa/callback?k=... (called by Safaricom)
  *   GET  /api/mpesa/status/:id     -> { status: pending|paid|failed, reason?, receipt?, unlockToken? }
- *   GET  /api/jobs/:id/contact?token=...  -> { apply }   (only after a verified payment)
+ *   GET  /api/jobs/:id/contact[?token=...] -> { apply }  (login required; premium jobs also need a verified payment)
  *   GET  /health
  */
 require('dotenv').config();
@@ -25,6 +28,7 @@ const CFG = () => ({
   callbackUrl: env('CALLBACK_URL', process.env.RENDER_EXTERNAL_URL ? process.env.RENDER_EXTERNAL_URL + '/api/mpesa/callback' : ''), // public https URL of /api/mpesa/callback (no ?k). On Render it is filled in for you.
   callbackKey: env('CALLBACK_KEY', ''),                   // secret appended as ?k= so only Safaricom's URL works
   unlockSecret: env('UNLOCK_SECRET', ''),
+  authSecret: env('AUTH_SECRET', env('UNLOCK_SECRET', '')), // signs login sessions
   origin: env('ALLOWED_ORIGIN', '*')
 });
 
@@ -38,6 +42,12 @@ let saveT = null;
 function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { fs.writeFileSync(PAY_FILE, JSON.stringify(payments, null, 1)); } catch (e) { console.error('save failed', e.message); } }, 150); }
 
 /* Premium jobs live on the server so the fee and apply details cannot be edited by the browser. */
+const USERS_FILE = path.join(DATA_DIR, 'users.json');
+let users = {};
+try { users = JSON.parse(fs.readFileSync(USERS_FILE, 'utf8')); } catch (e) { users = {}; }
+let saveU = null;
+function saveUsers() { clearTimeout(saveU); saveU = setTimeout(() => { try { fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 1)); } catch (e) { console.error('save users failed', e.message); } }, 150); }
+
 const JOBS_FILE = env('JOBS_FILE', path.join(__dirname, 'jobs.json'));
 function loadJobs() { try { return JSON.parse(fs.readFileSync(JOBS_FILE, 'utf8')); } catch (e) { return {}; } }
 
@@ -82,6 +92,29 @@ async function daraja(c, p, body) {
   return { http: r.status, body: j };
 }
 
+/* ---------- accounts: scrypt password hashes and signed session tokens ---------- */
+const SESSION_DAYS = 30;
+const b64 = b => Buffer.from(b).toString('base64url');
+function hashPw(pw, salt) { return crypto.scryptSync(String(pw), salt, 64).toString('hex'); }
+function sessionSig(c, body) { return crypto.createHmac('sha256', c.authSecret).update('s.' + body).digest('base64url'); }
+function makeSession(c, u) { const body = b64(JSON.stringify({ u: u.id, exp: Date.now() + SESSION_DAYS * 864e5 })); return body + '.' + sessionSig(c, body); }
+function readSession(c, req) {
+  const m = /^Bearer (.+)$/.exec(req.headers.authorization || ''); if (!m) return null;
+  const i = m[1].lastIndexOf('.'); if (i < 1) return null;
+  const body = m[1].slice(0, i);
+  if (!safeEq(m[1].slice(i + 1), sessionSig(c, body))) return null;
+  let d; try { d = JSON.parse(Buffer.from(body, 'base64url').toString()); } catch (e) { return null; }
+  const u = d && Object.values(users).find(x => x.id === d.u);
+  return u && d.exp > Date.now() ? u : null;
+}
+const publicUser = u => ({ name: u.name, email: u.email });
+function requireLogin(req, res, next) {
+  const u = readSession(CFG(), req);
+  if (!u) return res.status(401).json({ error: 'Log in to continue.' });
+  req.user = u; next();
+}
+const validEmail = e => /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(e);
+
 /* tiny in-memory rate limiter */
 const hits = new Map();
 function limited(key, max, windowMs) {
@@ -96,7 +129,33 @@ app.use((req, res, next) => cors({ origin: CFG().origin === '*' ? true : CFG().o
 
 app.get('/health', (req, res) => res.json({ ok: true }));
 
-app.post('/api/mpesa/stkpush', async (req, res) => {
+app.post('/api/auth/register', (req, res) => {
+  const c = CFG();
+  if (limited('reg:' + req.ip, 10, 60 * 60e3)) return res.status(429).json({ error: 'Too many sign-ups from this connection. Try again later.' });
+  const name = String(req.body.name || '').trim().slice(0, 60), email = String(req.body.email || '').trim().toLowerCase(), pw = String(req.body.password || '');
+  if (name.length < 2) return res.status(400).json({ error: 'Enter your name.' });
+  if (!validEmail(email)) return res.status(400).json({ error: 'Enter a valid email address.' });
+  if (pw.length < 8 || pw.length > 200) return res.status(400).json({ error: 'Use a password of at least 8 characters.' });
+  if (users[email]) return res.status(409).json({ error: 'That email already has an account. Log in instead.' });
+  const salt = crypto.randomBytes(16).toString('hex');
+  users[email] = { id: crypto.randomBytes(12).toString('hex'), name, email, salt, hash: hashPw(pw, salt), createdAt: Date.now() };
+  saveUsers();
+  res.json({ token: makeSession(c, users[email]), user: publicUser(users[email]) });
+});
+
+app.post('/api/auth/login', (req, res) => {
+  const c = CFG(), email = String(req.body.email || '').trim().toLowerCase(), pw = String(req.body.password || '');
+  if (limited('login:' + req.ip, 20, 10 * 60e3) || limited('loginem:' + email, 8, 10 * 60e3)) return res.status(429).json({ error: 'Too many attempts. Wait a few minutes and try again.' });
+  const u = users[email];
+  /* Same work and same message whether or not the email exists. */
+  const ok = u ? safeEq(hashPw(pw.slice(0, 200), u.salt), u.hash) : (hashPw(pw.slice(0, 200), 'x'.repeat(32)), false);
+  if (!ok) return res.status(401).json({ error: 'Wrong email or password.' });
+  res.json({ token: makeSession(c, u), user: publicUser(u) });
+});
+
+app.get('/api/auth/me', requireLogin, (req, res) => res.json({ user: publicUser(req.user) }));
+
+app.post('/api/mpesa/stkpush', requireLogin, async (req, res) => {
   const c = CFG();
   try {
     const jobs = loadJobs(), job = jobs[String(req.body.jobId)];
@@ -184,10 +243,12 @@ app.get('/api/mpesa/status/:id', async (req, res) => {
   res.json({ status: 'pending' });
 });
 
-app.get('/api/jobs/:id/contact', (req, res) => {
+app.get('/api/jobs/:id/contact', requireLogin, (req, res) => {
   const c = CFG(), job = loadJobs()[String(req.params.id)];
+  if (!job) return res.status(404).json({ error: 'Job not found.' });
+  if (!(job.fee > 0)) return res.json({ apply: job.apply }); // free job: a login is enough
   const token = String(req.query.token || ''), i = token.lastIndexOf('.');
-  if (!job || i < 1) return res.status(403).json({ error: 'Not unlocked.' });
+  if (i < 1) return res.status(403).json({ error: 'Not unlocked.' });
   const id = token.slice(0, i), p = payments[id];
   if (!p || p.status !== 'paid' || p.jobId !== String(req.params.id) || !safeEq(token, makeToken(c, p))) return res.status(403).json({ error: 'Not unlocked.' });
   res.json({ apply: job.apply });
